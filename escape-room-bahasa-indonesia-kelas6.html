@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Escape Room Bahasa Indonesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful Roblox-style adventure for a sixth grader, warm and encouraging
+   IDEA: a blocky 3D school campus: walk your SD-uniform avatar to eight library buildings to unlock questions
+   PICTURE: the full-screen 3D world itself, with HUD keys, goal arrow, beacon and proximity prompt
+   COLOUR and TYPE: sky blue, grass green, maroon school roofs, pencil-yellow keys; Baloo 2 + Nunito
+   LAYOUT: full-screen canvas, HUD top-left/right, prompt bottom-centre, joystick and jump on touch */
+:root{color-scheme:light dark;
+--bg:light-dark(#f8f3f2,#140a0d);--ink:light-dark(#22161a,#f7edef);--mut:light-dark(#6d5a60,#c7b2b8);
+--card:light-dark(#ffffff,#21141a);--line:light-dark(#eadcdf,#3b2930);
+--wall:light-dark(#8e1c2c,#3b1018);--acc:light-dark(#8e1c2c,#ff8197);--accbg:light-dark(#fbecee,#3a1a22);
+--gold:#ffc23a;--goldd:light-dark(#a86d00,#ffcf66);--goldbg:light-dark(#fff6dc,#2e2410);
+--ok:light-dark(#17784a,#62d49c);--okbg:light-dark(#e6f6ed,#16301f);
+--bad:light-dark(#b8322a,#ff8a7a);--badbg:light-dark(#fdeceb,#3a1a1a);--frame:#4d0f1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Nunito',system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:'Baloo 2','Nunito',sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,4vw,34px)}h3{font-size:20px}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mut{color:var(--mut)}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}70%{transform:scale(1.15)}100%{transform:none;opacity:1}}
+/* game */
+#game{position:fixed;inset:0;overflow:hidden;background:#9ad8ff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.hud{position:absolute;left:0;right:0;top:0;padding:10px 12px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud2{position:absolute;left:12px;top:60px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;pointer-events:none;max-width:calc(100% - 24px)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;background:rgb(58 10 20/.78);color:#fff;font-weight:800;font-size:14px;border:0;white-space:nowrap}
+button.chip{cursor:pointer;min-height:42px}button.chip:hover{background:rgb(58 10 20/.92)}
+.keys{display:flex;gap:4px;flex-wrap:wrap}
+.slot{width:31px;height:36px;border-radius:9px;border:2px dashed rgb(255 255 255/.85);background:rgb(58 10 20/.35);display:grid;place-items:center;font:800 19px 'Baloo 2','Nunito',sans-serif;color:#3a2600}
+.slot.got{background:var(--gold);border:2px solid #fff}
+.slot.pop{animation:pop .7s}
+.goal{max-width:min(78vw,420px);padding:7px 13px;border-radius:14px;background:rgb(255 255 255/.92);color:#22161a;font-weight:800;font-size:14px;line-height:1.3;box-shadow:0 3px 0 rgb(0 0 0/.18)}
+.goal b{color:#8e1c2c}
+.msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);max-width:min(88vw,440px);padding:14px 20px;border-radius:18px;background:#fff;color:#22161a;font:800 18px/1.35 'Nunito',sans-serif;text-align:center;box-shadow:0 6px 0 rgb(0 0 0/.2);opacity:0;transition:opacity .25s;pointer-events:none}
+.msg.on{opacity:1}
+.prompt{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(92vw,380px);padding:14px 16px;border-radius:18px;background:rgb(255 255 255/.96);color:#22161a;text-align:center;box-shadow:0 6px 0 rgb(0 0 0/.22);display:grid;gap:8px;justify-items:center}
+.prompt b{font:800 18px/1.2 'Baloo 2','Nunito',sans-serif}.prompt span{font-size:15px;color:#6d5a60}
+.prompt[hidden]{display:none}
+kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:6px;background:rgb(0 0 0/.12);font:800 13px 'Nunito',sans-serif;margin-left:6px}
+.touch .prompt{bottom:176px}.touch kbd,.touch .keyhint{display:none}
+.joy{position:absolute;left:26px;bottom:34px;width:124px;height:124px;border-radius:50%;background:rgb(255 255 255/.22);border:3px solid rgb(255 255 255/.6);pointer-events:none}
+.knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgb(255 255 255/.9);box-shadow:0 3px 0 rgb(0 0 0/.2)}
+.jump{position:absolute;right:24px;bottom:44px;width:88px;height:88px;border-radius:50%;border:3px solid #fff;background:rgb(255 194 58/.92);color:#3a2600;font:800 16px 'Nunito',sans-serif;box-shadow:0 5px 0 #a86d00;touch-action:none}
+.jump:active{transform:translateY(3px);box-shadow:0 2px 0 #a86d00}
+.joy[hidden],.jump[hidden]{display:none}
+.keyhint{position:absolute;right:12px;bottom:12px;margin:0;padding:6px 12px;border-radius:12px;background:rgb(58 10 20/.7);color:#fff;font-size:13px;font-weight:700;pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.flash.on{opacity:.85}
+@media(max-width:600px){.hud{padding:8px 8px 0}.hud2{left:8px;top:54px}.slot{width:28px;height:32px;font-size:17px}.chip{padding:0 10px;font-size:13px;min-height:36px}button.chip{min-height:40px}.goal{font-size:13px}.msg{font-size:16px;top:36%}}
+/* fallback */
+#fallback{position:fixed;inset:0;overflow:auto;background:var(--wall);color:#fff;padding:24px 16px}
+#fallback .in{max-width:760px;margin:0 auto}
+.flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:16px}
+.flist button{min-height:64px;border-radius:14px;border:0;background:#fff;color:#22161a;font-weight:800;padding:10px;cursor:pointer;text-align:left}
+.flist button:disabled{opacity:.55;cursor:not-allowed}
+/* avatar picker */
+.avs{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.av{width:92px;padding:8px 6px 6px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:800;font-size:14px}
+.av svg{display:block;width:44px;height:66px;margin:0 auto 4px}
+.av.on{border-color:var(--gold);background:var(--goldbg)}
+.ctl{margin:12px 0 0;padding:10px 12px 10px 30px;border-radius:12px;background:var(--bg);font-size:14px;text-align:left}
+.ctl li{margin:2px 0}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.ov[hidden],.pop[hidden]{display:none}
+.rbar{position:sticky;top:0;z-index:2;background:var(--wall);color:#fff;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:10px max(4vw,14px)}
+.bk{min-height:44px;padding:0 16px;border-radius:999px;background:rgb(255 255 255/.16);color:#fff;border:0;font-weight:800;cursor:pointer}
+.rt small{display:block;font-size:13px;opacity:.8}.rt b{font-size:17px;line-height:1.2}
+.dots{display:flex;gap:7px;margin-left:auto}
+.dot{width:12px;height:12px;border-radius:50%;background:rgb(255 255 255/.3)}
+.dot.ok{background:var(--gold)}.dot.no{background:#ff9d8f}.dot.cur{outline:2px solid #fff;outline-offset:2px}
+.rmain{max-width:780px;margin:0 auto;padding:22px 16px 72px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:0 6px 0 var(--line)}
+.note{position:relative;margin-top:14px}
+.note::before{content:'';position:absolute;top:-12px;left:50%;width:110px;height:24px;transform:translateX(-50%) rotate(-3deg);background:rgb(255 194 58/.8);border-radius:4px}
+.note ul{padding-left:22px;display:grid;gap:12px;margin:16px 0 0}.note li::marker{color:var(--goldd)}
+.qn{margin:0 0 6px;font-size:14px;font-weight:800;color:var(--acc)}
+.q{font-size:18px;font-weight:700}
+blockquote{margin:12px 0;padding:12px 16px;border-left:4px solid var(--gold);background:var(--goldbg);border-radius:0 12px 12px 0;font-weight:400}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:54px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;font-size:16px}
+.opt .l{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-weight:800}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt.sel{border-color:var(--acc);background:var(--accbg)}.opt.sel .l{background:var(--acc);color:var(--card)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt:disabled{cursor:default}.opt.wrong:disabled{opacity:.75}
+.btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-weight:800;font-size:16px;cursor:pointer;background:var(--gold);color:#3a2600;box-shadow:0 4px 0 #a86d00}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a86d00}
+.ghost{min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.act.c{justify-content:center}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}.fb.no{background:var(--badbg);border:2px solid var(--bad)}
+.fb.hint{background:var(--goldbg);border:2px dashed var(--goldd)}
+.ps{margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 18px}
+.ps summary{min-height:50px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.ps .txt{padding-bottom:16px}.ps p{margin:0 0 10px}.ps h4{margin:0 0 8px;font:800 20px 'Baloo 2','Nunito',sans-serif;text-align:center}
+.pn{font-weight:800;color:var(--acc)}
+.fi{min-height:50px;font-size:18px;padding:0 14px;border:2px solid var(--line);border-radius:12px;width:min(100%,300px);margin-top:16px;background:var(--card);color:var(--ink)}
+.fi.good{border-color:var(--ok)}.fi.bad{border-color:var(--bad)}
+.lbl{margin:16px 0 8px;font-weight:800}.lbl small{font-weight:400;color:var(--mut)}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.pool button{min-height:46px;padding:8px 14px;border-radius:12px;border:2px dashed var(--acc);background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;text-align:left;cursor:pointer}
+.seq{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.seq button{width:100%;display:flex;gap:10px;align-items:center;min-height:50px;padding:8px 12px;border-radius:12px;border:2px solid var(--acc);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;text-align:left;cursor:pointer}
+.seq .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#3a2600;display:grid;place-items:center;font-weight:800}
+.seq .good{border-color:var(--ok);background:var(--okbg)}.seq .bad{border-color:var(--bad);background:var(--badbg)}
+.empty{color:var(--mut);padding:12px;border:2px dashed var(--line);border-radius:12px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mrow .t{font-weight:700}.mrow.good .t{color:var(--ok)}.mrow.bad .t{color:var(--bad)}
+.mrow.bad .t::after{content:' — belum tepat';font-weight:400;font-size:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.seg button.on{border-color:var(--acc);background:var(--acc);color:var(--card)}
+select{min-height:46px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
+@media(max-width:600px){.mrow{grid-template-columns:1fr}.dots{margin-left:0;width:100%}}
+/* infographic */
+.ig{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.ig-h{background:var(--wall);color:#fff;padding:14px 16px}.ig-h b{display:block;font:800 23px/1.1 'Baloo 2','Nunito',sans-serif}.ig-h span{font-size:14px;opacity:.88}
+.ig-b{padding:16px;display:grid;gap:12px}
+.ig-r{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-weight:700;font-size:15px}
+.ig-r .bar{height:24px;background:var(--bg);border-radius:6px;overflow:hidden}.ig-r .bar i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.ig-r.x .bar i{background:#e0566c}.ig-r .v{text-align:right;white-space:nowrap}
+.ig-tip{margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:var(--goldbg);display:flex;gap:10px;align-items:center;font-size:15px}
+.ig-tip svg{flex:none;width:34px;height:34px}
+.ig-src{margin:0;padding:0 16px 14px;font-size:13px;color:var(--mut)}
+/* popup, final, result */
+.pop{position:fixed;inset:0;z-index:30;background:rgb(20 8 12/.62);display:grid;place-items:center;padding:16px;overflow:auto}
+.box{background:var(--card);color:var(--ink);border-radius:22px;max-width:480px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 10px 0 rgb(0 0 0/.2)}
+.box p{margin:10px 0 0}.box .fi{margin:16px auto 0;display:block;text-align:center}
+.ktile{width:96px;height:96px;margin:0 auto 14px;border-radius:18px;background:var(--gold);color:#3a2600;display:grid;place-items:center;font:800 56px 'Baloo 2','Nunito',sans-serif;box-shadow:0 8px 0 #a86d00;animation:pop .6s both}
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0}
+.slots .slot{border-color:var(--line);width:46px;height:54px}.slots .slot.got{border-color:#a86d00}
+.slots.shake{animation:sh .4s}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ltile{width:54px;height:58px;border-radius:12px;border:0;background:var(--wall);color:#fff;font:800 28px 'Baloo 2','Nunito',sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--frame)}
+.fin{text-align:center}.fin .act{justify-content:center}
+.stars{display:flex;justify-content:center;gap:6px;margin:14px 0}.stars svg{width:52px;height:52px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.sgrid div{background:var(--bg);border-radius:14px;padding:12px}.sgrid b{display:block;font:800 clamp(24px,5vw,32px)/1.1 'Baloo 2','Nunito',sans-serif}.sgrid span{font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;text-align:left;margin-top:8px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut)}
+td.num{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;font-weight:800;white-space:nowrap}
+.tag.g{background:var(--okbg);color:var(--ok)}.tag.m{background:var(--goldbg);color:var(--goldd)}.tag.r{background:var(--badbg);color:var(--bad)}
+/* teacher */
+.tctl{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 24px}
+.tsec{margin-top:28px}.tsec>h3{font-size:24px;padding-bottom:6px;border-bottom:3px solid var(--gold)}
+.kl{padding-left:24px;display:grid;gap:18px;margin-top:14px}
+.kl>li::marker{font-weight:800;color:var(--acc)}
+.ab{list-style:upper-alpha;padding-left:24px;margin:6px 0}.ab .k{font-weight:800;color:var(--ok)}
+.ty{margin:4px 0;font-size:14px;color:var(--mut)}.key,.pb{margin:6px 0 0}.pb{color:var(--mut);font-size:15px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.sgrid{grid-template-columns:1fr 1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<main id="game">
+  <canvas id="cv" tabindex="0" aria-label="Dunia 3D Perpustakaan Bahasa. Gerakkan tokoh ke gedung ruang untuk membuka soal."></canvas>
+  <div class="flash" id="flash"></div>
+  <div class="hud">
+    <div class="row"><span class="chip" id="tm" aria-label="Waktu bermain">00:00</span><span class="chip" id="sc">Skor 0/50</span></div>
+    <div class="row"><button class="chip" id="snd">Suara</button><button class="chip" id="help" aria-label="Cara bermain">?</button><button class="chip" id="guru">Guru</button></div>
+  </div>
+  <div class="hud2">
+    <div class="keys" id="keys" aria-label="Huruf kunci yang sudah dikumpulkan"></div>
+    <div class="goal" id="goal">Memuat dunia…</div>
+  </div>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <div class="prompt" id="prompt" hidden></div>
+  <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
+  <button class="jump" id="jump" hidden>Lompat</button>
+  <p class="keyhint">WASD / panah: jalan · Spasi: lompat · E: masuk · seret mouse: putar kamera · scroll: zoom</p>
+</main>
+
+<section id="fallback" hidden>
+  <div class="in">
+    <h2>Kabur dari Perpustakaan Bahasa</h2>
+    <p>Perangkat ini tidak bisa menampilkan dunia 3D, jadi ruang ditampilkan sebagai daftar. Soal dan kuncinya tetap sama.</p>
+    <div class="row" style="margin-top:10px"><span class="chip" id="ftm"></span><button class="chip" id="guru2">Untuk guru</button></div>
+    <div class="flist" id="flist"></div>
+  </div>
+</section>
+
+<section class="ov" id="room" hidden>
+  <div class="rbar"><button class="bk" id="back">← Keluar ruang</button><div class="rt"><small id="rnum"></small><b id="rname"></b></div><div class="dots" id="dots"></div></div>
+  <main class="rmain" id="rbody"></main>
+</section>
+
+<section class="ov" id="final" hidden>
+  <div class="rbar"><button class="bk" id="fback">← Kembali</button><div class="rt"><small>Tantangan terakhir</small><b>Pintu Keluar</b></div></div>
+  <main class="rmain" id="fbody"></main>
+</section>
+
+<section class="ov" id="result" hidden>
+  <div class="rbar"><button class="bk" id="rback">← Kembali ke dunia</button><div class="rt"><small>Hasil petualangan</small><b>Kamu berhasil keluar!</b></div></div>
+  <main class="rmain" id="resbody"></main>
+</section>
+
+<section class="ov" id="teacher" hidden>
+  <div class="rbar"><button class="bk" id="tback">← Kembali</button><div class="rt"><small>Untuk guru dan orang tua</small><b>Lembar soal &amp; kunci jawaban</b></div></div>
+  <main class="rmain" id="tbody"></main>
+</section>
+
+<div class="pop" id="pop" hidden><div class="box" id="popbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOCK='<svg class="lock" viewBox="0 0 40 48" aria-hidden="true"><path d="M11 21v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#3b0d16" stroke-width="5" stroke-linecap="round"/><rect x="4" y="20" width="32" height="26" rx="6" fill="#ffc23a" stroke="#3b0d16" stroke-width="3"/><circle cx="20" cy="31" r="4" fill="#3b0d16"/><rect x="18.5" y="32" width="3" height="8" rx="1.5" fill="#3b0d16"/></svg>';
+const STAR=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${f?'#ffc23a':'none'}" stroke="${f?'#a86d00':'currentColor'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
+const ROOMS=[
+{t:'Teks Eksplanasi',f:'Teks Eksplanasi dan Ciri-cirinya',key:'A',
+notes:['Teks eksplanasi menjelaskan <b>bagaimana</b> dan <b>mengapa</b> suatu peristiwa alam atau sosial terjadi, secara runtut.',
+'Strukturnya: <b>pernyataan umum</b> → <b>deretan penjelas</b> → <b>interpretasi</b> (simpulan atau penutup).',
+'Ciri-cirinya: berisi fakta, bersifat ilmiah dan objektif (tidak memihak), menjelaskan hubungan sebab-akibat, dan memakai istilah ilmiah.',
+'Kata penghubung yang sering dipakai: <i>karena, sehingga, akibatnya</i> (sebab-akibat) dan <i>pertama, kemudian, setelah itu</i> (urutan waktu).'],
+qs:[
+{k:'mc',q:'Teks eksplanasi adalah teks yang …',o:['Menjelaskan proses terjadinya suatu peristiwa alam atau sosial secara runtut','Menceritakan pengalaman pribadi penulis saat liburan','Berisi langkah-langkah membuat suatu benda','Berisi cerita khayalan tentang binatang yang bisa berbicara'],a:0,h:'Ingat kata kuncinya: teks ini menjelaskan "bagaimana" dan "mengapa".',e:'Teks eksplanasi menjelaskan bagaimana dan mengapa suatu fenomena terjadi. Pilihan lainnya adalah ciri cerita pengalaman, teks prosedur, dan fabel.'},
+{k:'mc',q:'Judul berikut yang paling tepat untuk teks eksplanasi adalah …',o:['Proses Terjadinya Pelangi','Liburan Seru di Rumah Nenek','Cara Membuat Es Teh Manis','Si Kancil dan Buaya'],a:0,h:'Cari judul yang membahas terjadinya suatu peristiwa alam.',e:'"Proses Terjadinya Pelangi" menjelaskan fenomena alam. "Cara Membuat Es Teh Manis" adalah judul teks prosedur, sedangkan dua lainnya judul cerita.'},
+{k:'match',q:'Tentukan apakah setiap pernyataan berikut termasuk ciri teks eksplanasi atau bukan.',cats:['Ciri','Bukan ciri'],items:[['Berisi informasi berdasarkan fakta',0],['Menjelaskan hubungan sebab-akibat',0],['Berisi pendapat pribadi yang memihak',1],['Menggunakan istilah ilmiah',0],['Berisi tokoh khayalan dan banyak dialog',1]],h:'Teks eksplanasi bersifat ilmiah dan objektif.',e:'Teks eksplanasi berisi fakta, hubungan sebab-akibat, dan istilah ilmiah. Pendapat yang memihak serta tokoh khayalan bukan cirinya.'},
+{k:'mc',q:'Bacalah kutipan berikut.<blockquote>Gempa bumi tektonik terjadi karena lempeng bumi bergerak dan saling bertumbukan. Akibatnya, permukaan tanah berguncang dengan kuat.</blockquote>Kata yang menunjukkan hubungan sebab-akibat adalah …',o:['karena dan akibatnya','gempa dan bumi','bergerak dan berguncang','lempeng dan tanah'],a:0,h:'Kata penghubung sebab-akibat menjawab pertanyaan "mengapa".',e:'Kata "karena" menunjukkan sebab, sedangkan "akibatnya" menunjukkan akibat.'},
+{k:'order',q:'Susun struktur teks eksplanasi dari awal sampai akhir.',items:['Pernyataan umum','Deretan penjelas','Interpretasi (penutup)'],h:'Mulai dari pengenalan fenomena, lalu penjelasan rinci, lalu simpulan.',e:'Urutannya: pernyataan umum (gambaran umum) → deretan penjelas (rincian proses) → interpretasi (simpulan).'},
+{k:'mc',q:'Bacalah kalimat berikut.<blockquote>Jadi, banjir dapat dicegah jika kita menjaga kebersihan sungai dan tidak menebang hutan sembarangan.</blockquote>Kalimat tersebut termasuk bagian …',o:['Interpretasi','Pernyataan umum','Deretan penjelas','Judul'],a:0,h:'Perhatikan kata "Jadi" di awal kalimat.',e:'Kalimat yang diawali "Jadi" berisi simpulan dan saran penulis, sehingga termasuk interpretasi (penutup).'}
+]},
+{t:'Konsonan Rangkap',f:'Kata Berkonsonan Rangkap',key:'S',
+notes:['Konsonan rangkap (gugus konsonan) adalah dua atau tiga huruf konsonan yang berurutan dalam <b>satu suku kata</b> dan dibaca menyatu.',
+'Contoh: <b>pr</b>aktik, <b>tr</b>uk, <b>kl</b>inik, <b>bl</b>ender, <b>gr</b>afik, <b>dr</b>ama, <b>str</b>uktur.',
+'Hati-hati: <i>kelas</i> (ke-las) bukan konsonan rangkap karena ada huruf vokal <i>e</i> di antara k dan l.',
+'Saat memenggal kata, gugus konsonan tidak dipisahkan: ul-tra, struk-tur.'],
+qs:[
+{k:'mc',q:'Kata berkonsonan rangkap adalah kata yang …',o:['Memiliki dua atau tiga konsonan berurutan dalam satu suku kata, seperti pr pada praktik','Memiliki dua huruf vokal berurutan, seperti ai pada pantai','Hanya terdiri atas satu suku kata','Selalu diawali huruf vokal'],a:0,h:'Konsonan adalah huruf selain a, i, u, e, dan o.',e:'Konsonan rangkap adalah gugus konsonan dalam satu suku kata, misalnya pr, tr, kl, dan str. "ai" pada pantai adalah diftong (gabungan vokal).'},
+{k:'mc',q:'Kata berikut yang memiliki konsonan rangkap adalah …',o:['klinik','kelinci','kamar','kelas'],a:0,h:'Penggal tiap kata menjadi suku kata, lalu cari dua konsonan yang berdempetan.',e:'Klinik dipenggal kli-nik; huruf k dan l berdempetan. Kelinci (ke-lin-ci) dan kelas (ke-las) dipisahkan vokal e.'},
+{k:'match',q:'Kelompokkan kata-kata berikut.',cats:['Konsonan rangkap','Bukan'],items:[['grafik',0],['garam',1],['tropis',0],['terang',1],['blender',0],['belajar',1]],h:'Perhatikan apakah ada huruf vokal di antara dua konsonan di awal kata.',e:'Grafik (gr), tropis (tr), dan blender (bl) berkonsonan rangkap. Garam, terang, dan belajar tidak, karena ada vokal di antara konsonannya.'},
+{k:'fill',q:'Lengkapi kata dalam kalimat berikut dengan konsonan rangkap yang tepat.<blockquote>Paman meniup <b>__ompet</b> saat karnaval.</blockquote>Tulis dua huruf yang hilang.',acc:['tr','trompet'],ak:'tr (trompet)',h:'Alat musik tiup dari logam yang bunyinya nyaring.',e:'Jawabannya tr, sehingga kata itu menjadi "trompet".'},
+{k:'mc',q:'Pemenggalan suku kata yang benar untuk kata <b>sastra</b> adalah …',o:['sas-tra','sast-ra','sa-stra','sa-st-ra'],a:0,h:'Gugus konsonan tr tidak boleh dipisah.',e:'Jika di tengah kata ada tiga konsonan berurutan, pemenggalan dilakukan di antara konsonan pertama dan kedua: sas-tra.'},
+{k:'mc',q:'Kelompok kata yang <b>semuanya</b> berkonsonan rangkap adalah …',o:['drama, klinik, struktur','drama, meja, kursi','sapu, klinik, buku','pintu, lemari, struktur'],a:0,h:'Periksa setiap kata dalam kelompok, jangan hanya satu.',e:'Drama (dr), klinik (kl), dan struktur (str) semuanya memiliki konsonan rangkap.'}
+]},
+{t:'Unsur Intrinsik',f:'Unsur Intrinsik Cerita',key:'L',
+notes:['<b>Tema</b>: gagasan pokok atau ide utama cerita.',
+'<b>Tokoh</b>: pelaku dalam cerita. <b>Penokohan</b>: watak atau sifat tokoh, misalnya baik hati, sombong, atau suka menolong.',
+'<b>Alur</b>: rangkaian peristiwa dalam cerita. Ada alur maju, alur mundur (kilas balik), dan alur campuran.',
+'<b>Latar</b>: tempat, waktu, dan suasana terjadinya peristiwa.',
+'<b>Amanat</b>: pesan moral yang ingin disampaikan pengarang kepada pembaca.'],
+pt:'Bacaan: Layang-Layang Dimas',
+p:'<h4>Layang-Layang Dimas</h4><p>Sore itu, langit di kampung Cibodas cerah sekali. Dimas berlari ke lapangan sambil membawa layang-layang baru buatannya bersama Kakek.</p><p>Di lapangan, Raka sudah menunggu. "Layanganmu jelek. Pasti sebentar lagi putus!" ejek Raka sambil tertawa. Dimas hanya tersenyum, lalu tetap menerbangkan layang-layangnya.</p><p>Tiba-tiba angin bertiup kencang. Benang layang-layang Raka tersangkut di dahan pohon jambu dan putus. Raka hampir menangis. Dimas segera menurunkan layang-layangnya, lalu membantu Raka mengambil layang-layang itu dengan galah bambu. Setelah itu, Dimas menyambung benang Raka yang putus.</p><p>"Maafkan aku, Dimas. Ternyata kamu baik sekali," kata Raka pelan. Sejak hari itu, mereka selalu bermain layang-layang bersama setiap sore.</p>',
+qs:[
+{k:'mc',q:'Tema cerita "Layang-Layang Dimas" adalah …',o:['Persahabatan dan saling menolong','Lomba layang-layang tingkat kampung','Kesedihan seorang kakek','Bahaya bermain di lapangan'],a:0,h:'Tema adalah inti cerita. Apa yang paling banyak dibicarakan?',e:'Cerita berpusat pada Dimas yang tetap menolong Raka hingga akhirnya mereka bersahabat.'},
+{k:'mc',q:'Tokoh yang sabar dan suka menolong dalam cerita tersebut adalah …',o:['Dimas','Raka','Kakek','Ibu Raka'],a:0,h:'Siapa yang tidak membalas ejekan?',e:'Dimas tidak membalas ejekan Raka dan justru membantunya mengambil layang-layang.'},
+{k:'mc',q:'Watak Raka pada awal cerita adalah …',o:['Suka mengejek','Pemalu','Penakut','Dermawan'],a:0,h:'Perhatikan ucapan Raka saat bertemu Dimas.',e:'Raka mengejek Dimas dengan berkata, "Layanganmu jelek. Pasti sebentar lagi putus!"'},
+{k:'mc',q:'Latar tempat dan waktu utama cerita tersebut adalah …',o:['Di lapangan, pada sore hari','Di rumah Kakek, pada malam hari','Di sekolah, pada pagi hari','Di sawah, pada siang hari'],a:0,h:'Baca lagi kalimat pertama dan kedua cerita.',e:'Peristiwa utama terjadi di lapangan pada sore hari ("Sore itu … Dimas berlari ke lapangan").'},
+{k:'mc',q:'Alur cerita "Layang-Layang Dimas" adalah …',o:['Alur maju','Alur mundur','Alur campuran','Tidak memiliki alur'],a:0,h:'Apakah peristiwanya diceritakan berurutan dari awal ke akhir?',e:'Peristiwa diceritakan berurutan: datang ke lapangan, diejek, menolong, lalu bersahabat. Itu disebut alur maju.'},
+{k:'mc',q:'Amanat yang dapat kita ambil dari cerita tersebut adalah …',o:['Balaslah ejekan dengan kebaikan dan tetaplah menolong orang lain','Jangan bermain layang-layang di dekat pohon','Buatlah layang-layang sendiri agar lebih kuat','Jangan berteman dengan orang yang pernah mengejek'],a:0,h:'Amanat adalah pesan baik yang bisa kita tiru dari tokoh utama.',e:'Dimas membalas ejekan dengan pertolongan, sehingga Raka menyesal dan mereka bersahabat.'},
+{k:'match',q:'Pasangkan setiap unsur intrinsik dengan pengertiannya.',cats:['Gagasan pokok cerita','Pelaku dalam cerita','Rangkaian peristiwa','Tempat, waktu, dan suasana','Pesan moral dari pengarang'],items:[['Tema',0],['Tokoh',1],['Alur',2],['Latar',3],['Amanat',4]],h:'Ingat catatan di dinding ruang ini.',e:'Tema = gagasan pokok, tokoh = pelaku, alur = rangkaian peristiwa, latar = tempat, waktu, dan suasana, amanat = pesan moral.'}
+]},
+{t:'Teks Prosedur',f:'Teks Prosedur',key:'I',
+notes:['Teks prosedur berisi <b>petunjuk</b> cara membuat atau melakukan sesuatu dengan langkah yang berurutan.',
+'Strukturnya: <b>tujuan</b> (judul), <b>alat dan bahan</b>, dan <b>langkah-langkah</b>.',
+'Ciri kebahasaan: kalimat perintah (<i>tuangkan, aduk</i>), kata penanda urutan (<i>pertama, kemudian, setelah itu, terakhir</i>), dan takaran yang jelas (<i>2 sendok makan</i>).',
+'Urutan langkah tidak boleh ditukar karena hasilnya bisa gagal.'],
+qs:[
+{k:'mc',q:'Tujuan teks prosedur adalah …',o:['Memberi petunjuk cara membuat atau melakukan sesuatu secara berurutan','Menceritakan asal-usul suatu tempat','Menjelaskan proses terjadinya fenomena alam','Menghibur pembaca dengan cerita lucu'],a:0,h:'Teks prosedur biasanya berjudul "Cara …".',e:'Teks prosedur memandu pembaca melakukan sesuatu langkah demi langkah.'},
+{k:'mc',q:'Struktur teks prosedur yang benar adalah …',o:['Tujuan, alat dan bahan, langkah-langkah','Orientasi, komplikasi, resolusi','Pernyataan umum, deretan penjelas, interpretasi','Tema, tokoh, amanat'],a:0,h:'Bayangkan resep masakan: apa saja bagiannya?',e:'Teks prosedur terdiri atas tujuan, alat dan bahan, serta langkah-langkah. Pernyataan umum–deretan penjelas–interpretasi adalah struktur teks eksplanasi.'},
+{k:'order',q:'Susun langkah mencuci tangan dengan sabun berikut sesuai urutan yang benar.',items:['Basahi tangan dengan air mengalir.','Tuangkan sabun ke telapak tangan.','Gosok telapak, punggung tangan, dan sela-sela jari.','Bilas tangan dengan air mengalir hingga bersih.','Keringkan tangan dengan handuk atau tisu bersih.'],h:'Tangan dibasahi dulu sebelum diberi sabun, dan dikeringkan paling akhir.',e:'Basahi → beri sabun → gosok → bilas → keringkan.'},
+{k:'mc',q:'Kalimat pada bagian langkah-langkah teks prosedur umumnya berupa kalimat …',o:['Perintah, seperti "Tuangkan air ke dalam gelas."','Tanya, seperti "Apakah airnya sudah panas?"','Seru, seperti "Wah, enak sekali!"','Berita tentang pengalaman, seperti "Kemarin aku memasak."'],a:0,h:'Langkah-langkah menyuruh pembaca melakukan sesuatu.',e:'Teks prosedur memakai kalimat perintah yang diawali kata kerja, misalnya tuangkan, aduk, dan potong.'},
+{k:'mc',q:'Lengkapi langkah berikut.<blockquote>Pertama, cuci beras hingga bersih. <b>…</b> masukkan beras ke dalam panci penanak nasi.</blockquote>Kata yang tepat untuk mengisi titik-titik adalah …',o:['Kemudian','Karena','Tetapi','Walaupun'],a:0,h:'Pilih kata yang menunjukkan urutan.',e:'"Kemudian" adalah kata penanda urutan langkah.'},
+{k:'match',q:'Teks prosedur "Membuat Jus Alpukat". Kelompokkan bagian-bagian berikut.',cats:['Alat & bahan','Langkah'],items:[['1 buah alpukat matang',0],['Kupas alpukat, lalu ambil daging buahnya.',1],['2 sendok makan gula',0],['Masukkan semua bahan ke dalam blender.',1],['blender dan gelas',0],['Tuangkan jus ke dalam gelas.',1]],h:'Alat dan bahan berupa benda; langkah berupa kalimat perintah.',e:'Alpukat, gula, blender, dan gelas termasuk alat dan bahan. Kalimat yang diawali kata kerja perintah termasuk langkah.'}
+]},
+{t:'Cerita Rakyat',f:'Cerita Rakyat, Legenda, dan Asal Daerahnya',key:'T',
+notes:['Cerita rakyat disebarkan secara <b>lisan</b> dan <b>turun-temurun</b>, pengarangnya tidak diketahui (<b>anonim</b>), dan mengandung pesan moral.',
+'Jenisnya: <b>legenda</b> (asal-usul suatu tempat atau benda), <b>mite</b> (dewa atau makhluk gaib), <b>fabel</b> (binatang yang berperilaku seperti manusia), dan <b>sage</b> (kepahlawanan yang bercampur sejarah).',
+'Setiap daerah punya cerita sendiri, misalnya Malin Kundang (Sumatra Barat), Timun Mas (Jawa Tengah), dan Asal-Usul Banyuwangi (Jawa Timur).'],
+qs:[
+{k:'mc',q:'Ciri cerita rakyat yang benar adalah …',o:['Disampaikan secara lisan turun-temurun dan pengarangnya tidak diketahui','Ditulis oleh pengarang terkenal dan berisi fakta ilmiah','Selalu berisi langkah-langkah membuat sesuatu','Hanya bisa ditemukan di buku pelajaran'],a:0,h:'Cerita rakyat diceritakan dari kakek-nenek kepada anak cucunya.',e:'Cerita rakyat bersifat lisan, turun-temurun, dan anonim (tidak diketahui pengarangnya).'},
+{k:'mc',q:'Cerita rakyat yang mengisahkan asal-usul terjadinya suatu tempat disebut …',o:['Legenda','Fabel','Mite','Sage'],a:0,h:'Contohnya cerita terjadinya Danau Toba atau Gunung Tangkuban Perahu.',e:'Legenda menceritakan asal-usul tempat. Fabel tentang binatang, mite tentang dewa atau makhluk gaib, dan sage tentang kepahlawanan.'},
+{k:'match',q:'Pasangkan cerita rakyat berikut dengan daerah asalnya.',cats:['Sumatra Barat','Jawa Barat','Sumatra Utara','Kalimantan Barat','Nusa Tenggara Barat'],items:[['Malin Kundang',0],['Sangkuriang',1],['Asal Mula Danau Toba',2],['Batu Menangis',3],['Putri Mandalika',4]],h:'Danau Toba ada di Sumatra Utara, Putri Mandalika berasal dari Pulau Lombok.',e:'Malin Kundang (Sumatra Barat), Sangkuriang (Jawa Barat), Asal Mula Danau Toba (Sumatra Utara), Batu Menangis (Kalimantan Barat), Putri Mandalika (Nusa Tenggara Barat).'},
+{k:'mc',q:'Legenda Gunung Tangkuban Perahu menceritakan tokoh …',o:['Sangkuriang dan Dayang Sumbi','Malin Kundang dan ibunya','Bandung Bondowoso dan Roro Jonggrang','Timun Mas dan Buto Ijo'],a:0,h:'Tokohnya diminta membuat danau dan perahu dalam satu malam.',e:'Sangkuriang gagal membuat perahu dalam semalam untuk Dayang Sumbi. Perahu yang ditendangnya terbalik dan dikisahkan menjadi Gunung Tangkuban Perahu.'},
+{k:'mc',q:'Amanat dari cerita Malin Kundang adalah …',o:['Jangan durhaka kepada orang tua','Jangan berlayar ke laut','Kita harus menjadi orang kaya','Jangan menikah dengan bangsawan'],a:0,h:'Ingat akhir cerita Malin Kundang yang dikutuk menjadi batu.',e:'Malin Kundang dikutuk menjadi batu karena tidak mengakui ibunya. Pesannya: hormati dan sayangi orang tua.'},
+{k:'mc',q:'Legenda Roro Jonggrang menceritakan asal-usul …',o:['Candi Prambanan','Danau Toba','Gunung Tangkuban Perahu','Selat Bali'],a:0,h:'Bandung Bondowoso diminta membangun seribu candi dalam semalam.',e:'Roro Jonggrang dikisahkan menjadi arca yang melengkapi candi keseribu di kompleks Candi Prambanan.'},
+{k:'mc',q:'Cerita "Kancil dan Buaya" termasuk jenis cerita rakyat …',o:['Fabel','Legenda','Mite','Sage'],a:0,h:'Siapa tokoh-tokoh dalam cerita itu?',e:'Fabel adalah cerita tentang binatang yang berperilaku seperti manusia, misalnya kancil yang cerdik.'}
+]},
+{t:'Denotatif & Konotatif',f:'Kalimat Denotatif dan Konotatif',key:'E',
+notes:['<b>Kalimat denotatif</b> memakai kata dengan makna sebenarnya (sesuai kamus). Contoh: <i>Ayah membeli buah apel.</i>',
+'<b>Kalimat konotatif</b> memakai kata dengan makna kiasan atau tambahan. Contoh: <i>Kakak membawa buah tangan dari Bandung</i> (buah tangan = oleh-oleh).',
+'Contoh ungkapan konotatif: <i>banting tulang</i> (bekerja keras), <i>kambing hitam</i> (orang yang disalahkan), <i>naik daun</i> (sedang terkenal), <i>besar kepala</i> (sombong).',
+'Untuk menentukan maknanya, perhatikan <b>konteks</b> atau isi kalimat secara keseluruhan.'],
+qs:[
+{k:'mc',q:'Kalimat denotatif adalah kalimat yang …',o:['Menggunakan kata dengan makna sebenarnya','Menggunakan kata dengan makna kiasan','Selalu berisi perintah','Selalu diakhiri tanda tanya'],a:0,h:'Denotatif = lugas, apa adanya.',e:'Kalimat denotatif memakai makna sebenarnya sesuai kamus, sedangkan konotatif memakai makna kiasan.'},
+{k:'mc',q:'Kalimat yang mengandung makna konotatif adalah …',o:['Ayah membanting tulang demi menghidupi keluarga.','Ibu membeli sayur di pasar.','Adik tidur di kamar.','Kucing itu memakan ikan asin.'],a:0,h:'Apakah ayah benar-benar membanting tulangnya?',e:'"Membanting tulang" berarti bekerja keras, bukan membanting tulang sungguhan.'},
+{k:'match',q:'Kelompokkan kalimat-kalimat berikut.',cats:['Denotatif','Konotatif'],items:[['Kambing hitam itu sedang makan rumput.',0],['Rudi dijadikan kambing hitam atas kesalahan temannya.',1],['Kakak membawa buah tangan dari Bandung.',1],['Pak Tani memetik buah mangga di kebun.',0],['Hatinya sekeras batu.',1],['Batu di sungai itu sangat keras.',0]],h:'Kata yang sama bisa bermakna sebenarnya atau kiasan, tergantung kalimatnya.',e:'Kambing hitam sungguhan, buah mangga, dan batu sungai bermakna sebenarnya (denotatif). Kambing hitam (orang yang disalahkan), buah tangan (oleh-oleh), dan hati sekeras batu (keras kepala, tidak mudah iba) bermakna kiasan (konotatif).'},
+{k:'mc',q:'Bacalah kalimat berikut.<blockquote>Dina adalah bunga desa di kampungnya.</blockquote>Makna <b>bunga desa</b> dalam kalimat tersebut adalah …',o:['Gadis tercantik di desa','Bunga yang tumbuh di desa','Penjual bunga di desa','Taman bunga milik desa'],a:0,h:'Dina adalah seorang anak perempuan, bukan tanaman.',e:'"Bunga desa" bermakna kiasan, yaitu gadis yang paling cantik di desanya.'},
+{k:'mc',q:'Bacalah kalimat berikut.<blockquote>Pak Joko orang yang ringan tangan. Ia selalu membantu tetangganya yang kesusahan.</blockquote>Makna <b>ringan tangan</b> dalam kalimat tersebut adalah …',o:['Suka menolong','Suka memukul','Tangannya kurus','Malas bekerja'],a:0,h:'Perhatikan kalimat kedua sebagai petunjuk konteks.',e:'Di sini "ringan tangan" berarti suka menolong, terlihat dari kalimat "selalu membantu tetangganya". Dalam konteks lain, ungkapan ini juga bisa berarti suka memukul, jadi konteks sangat penting.'},
+{k:'mc',q:'Kalimat yang bermakna denotatif adalah …',o:['Adik memakai sepatu baru ke sekolah.','Penyanyi itu sedang naik daun.','Rina menjadi anak emas di kelasnya.','Budi berkecil hati karena kalah lomba.'],a:0,h:'Cari kalimat yang semua katanya bermakna apa adanya.',e:'"Sepatu baru" bermakna sebenarnya. Naik daun (sedang terkenal), anak emas (anak kesayangan), dan berkecil hati (kecewa) bermakna kiasan.'}
+]},
+{t:'Deretan Penjelas',f:'Deretan Penjelas dalam Teks',key:'I',
+notes:['Deretan penjelas adalah bagian <b>inti</b> teks eksplanasi, letaknya setelah pernyataan umum dan sebelum interpretasi.',
+'Isinya rincian <b>proses</b> (bagaimana) dan <b>sebab-akibat</b> (mengapa) secara berurutan.',
+'Biasanya ditandai kata <i>pertama, kemudian, setelah itu, akibatnya, sehingga</i>.',
+'Tips: cari bagian yang menjelaskan tahap demi tahap. Itulah deretan penjelas.'],
+pt:'Bacaan: Proses Terjadinya Hujan',
+p:'<h4>Proses Terjadinya Hujan</h4><p><span class="pn">(1)</span> Hujan adalah peristiwa turunnya air dari langit ke permukaan bumi. Hujan sangat penting bagi kehidupan karena menjadi sumber air bagi manusia, hewan, dan tumbuhan.</p><p><span class="pn">(2)</span> Hujan terjadi melalui beberapa tahap. Pertama, panas matahari menguapkan air dari laut, sungai, dan danau. Peristiwa ini disebut evaporasi. Kemudian, uap air naik ke udara dan mendingin sehingga berubah menjadi titik-titik air. Proses ini disebut kondensasi. Titik-titik air itu lalu berkumpul membentuk awan. Setelah awan menjadi berat karena terlalu banyak titik air, air jatuh ke bumi sebagai hujan. Peristiwa ini disebut presipitasi.</p><p><span class="pn">(3)</span> Dengan demikian, hujan merupakan bagian dari siklus air yang terus berulang. Oleh karena itu, kita perlu menjaga sumber air agar siklus ini tetap berjalan dengan baik.</p>',
+qs:[
+{k:'mc',q:'Bagian deretan penjelas pada teks "Proses Terjadinya Hujan" terdapat pada paragraf …',o:['Kedua','Pertama','Ketiga','Pertama dan ketiga'],a:0,h:'Paragraf mana yang menjelaskan tahap demi tahap?',e:'Paragraf kedua menjelaskan tahapan terjadinya hujan secara berurutan, jadi termasuk deretan penjelas.'},
+{k:'mc',q:'Isi bagian deretan penjelas adalah …',o:['Rincian proses atau urutan sebab-akibat terjadinya suatu fenomena','Gambaran umum tentang fenomena yang dibahas','Simpulan dan pendapat penulis','Daftar alat dan bahan'],a:0,h:'Deretan penjelas = isi atau inti penjelasan.',e:'Deretan penjelas memuat penjelasan rinci tentang bagaimana dan mengapa fenomena terjadi.'},
+{k:'order',q:'Urutkan proses terjadinya hujan sesuai deretan penjelas pada bacaan.',items:['Air laut, sungai, dan danau menguap karena panas matahari.','Uap air naik dan mendingin menjadi titik-titik air.','Titik-titik air berkumpul membentuk awan.','Awan menjadi berat, lalu air jatuh sebagai hujan.'],h:'Ikuti kata penanda: pertama, kemudian, lalu, setelah.',e:'Evaporasi → kondensasi → terbentuk awan → presipitasi (hujan).'},
+{k:'mc',q:'Proses berubahnya uap air menjadi titik-titik air disebut …',o:['Kondensasi','Evaporasi','Presipitasi','Infiltrasi'],a:0,h:'Cari di paragraf kedua kata setelah "Proses ini disebut".',e:'Kondensasi adalah pengembunan uap air menjadi titik-titik air. Evaporasi adalah penguapan, presipitasi adalah turunnya hujan.'},
+{k:'mc',q:'Kata-kata yang menandai urutan dalam deretan penjelas bacaan tersebut adalah …',o:['pertama, kemudian, setelah','dan, atau, tetapi','jika, maka, agar','walaupun, meskipun, namun'],a:0,h:'Kata penanda urutan menunjukkan langkah berikutnya.',e:'"Pertama", "kemudian", dan "setelah" menunjukkan urutan tahap dalam proses.'},
+{k:'mc',q:'Kalimat berikut yang termasuk deretan penjelas adalah …',o:['Kemudian, uap air naik ke udara dan mendingin sehingga berubah menjadi titik-titik air.','Hujan adalah peristiwa turunnya air dari langit ke permukaan bumi.','Dengan demikian, hujan merupakan bagian dari siklus air yang terus berulang.','Oleh karena itu, kita perlu menjaga sumber air.'],a:0,h:'Pilih kalimat yang menjelaskan salah satu tahap proses.',e:'Kalimat pertama menjelaskan tahap kondensasi. Kalimat kedua adalah pernyataan umum, sedangkan dua lainnya interpretasi.'}
+]},
+{t:'Infografik',f:'Infografik',key:'R',
+notes:['Infografik berasal dari kata <b>informasi</b> dan <b>grafik</b>: informasi yang disajikan dengan gambar, ikon, grafik, angka, dan teks singkat.',
+'Unsurnya: judul, gambar atau ikon, data, teks singkat, dan sumber data.',
+'Cara membaca: baca judul → perhatikan angka dan grafik → bandingkan datanya → tarik simpulan.',
+'Kelebihannya: ringkas, menarik, dan mudah dipahami.'],
+pt:'Infografik: Sarapan Dulu, Baru Belajar!',
+p:'<div class="ig"><div class="ig-h"><b>Sarapan Dulu, Baru Belajar!</b><span>Kebiasaan sarapan siswa kelas 6 SD Tunas Bangsa</span></div><div class="ig-b">'+
+[['Nasi dan lauk',14],['Roti',8],['Bubur',4],['Mi instan',2],['Tidak sarapan',4]].map(([l,v],i)=>`<div class="ig-r${i===4?' x':''}"><span>${l}</span><span class="bar"><i style="width:${Math.round(v/14*100)}%"></i></span><span class="v">${v} siswa</span></div>`).join('')+
+'</div><div class="ig-tip"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9" fill="#ffc23a"/><g stroke="#ffc23a" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></svg><span>Sarapan memberi energi agar kamu tetap fokus dan tidak mudah mengantuk di kelas.</span></div><p class="ig-src">Sumber: survei kelas, November 2026 (data contoh untuk latihan)</p></div>',
+qs:[
+{k:'mc',q:'Infografik adalah …',o:['Penyajian informasi dalam bentuk gambar, grafik, ikon, dan teks singkat agar mudah dipahami','Cerita bergambar tentang tokoh khayalan','Teks panjang tanpa gambar','Iklan untuk menjual barang'],a:0,h:'Infografik = informasi + grafik.',e:'Infografik menyajikan informasi secara visual dan ringkas agar cepat dipahami.'},
+{k:'mc',q:'Berdasarkan infografik, jenis sarapan yang paling banyak dipilih siswa adalah …',o:['Nasi dan lauk','Roti','Bubur','Mi instan'],a:0,h:'Cari batang yang paling panjang.',e:'Nasi dan lauk dipilih 14 siswa, paling banyak dibandingkan jenis sarapan lainnya.'},
+{k:'fill',q:'Berapa jumlah seluruh siswa yang disurvei pada infografik tersebut? Tulis angkanya saja.',acc:['32','tiga puluh dua','32 siswa'],ak:'32 siswa',h:'Jumlahkan semua angka pada infografik, termasuk yang tidak sarapan.',e:'14 + 8 + 4 + 2 + 4 = 32 siswa.'},
+{k:'mc',q:'Selisih jumlah siswa yang sarapan roti dan yang sarapan bubur adalah …',o:['4 siswa','2 siswa','6 siswa','12 siswa'],a:0,h:'Selisih berarti dikurangi.',e:'Roti 8 siswa dan bubur 4 siswa, jadi selisihnya 8 − 4 = 4 siswa.'},
+{k:'mc',q:'Simpulan yang tepat berdasarkan infografik tersebut adalah …',o:['Sebagian besar siswa sudah terbiasa sarapan sebelum sekolah','Semua siswa tidak pernah sarapan','Mi instan menjadi sarapan favorit siswa','Siswa yang tidak sarapan lebih banyak daripada yang sarapan roti'],a:0,h:'Bandingkan jumlah siswa yang sarapan dengan yang tidak sarapan.',e:'Sebanyak 28 dari 32 siswa sudah sarapan. Pilihan lain tidak sesuai data: yang tidak sarapan (4) lebih sedikit daripada yang sarapan roti (8).'},
+{k:'mc',q:'Berikut ini unsur yang biasanya terdapat dalam infografik, <b>kecuali</b> …',o:['Dialog antartokoh yang panjang','Judul','Gambar atau ikon','Data dan sumber'],a:0,h:'Infografik harus ringkas.',e:'Infografik berisi judul, gambar atau ikon, data, teks singkat, dan sumber. Dialog panjang ada pada cerita atau drama.'}
+]}
+];
+const TOTAL=ROOMS.reduce((n,r)=>n+r.qs.length,0);
+const WORD='LITERASI';
+const FH=['Kata ini berarti kemampuan membaca, menulis, dan memahami informasi.','Huruf pertamanya L.','Huruf terakhirnya I. Kata ini sering kamu dengar dalam "Gerakan ___ Sekolah".'];
+
+const fresh=()=>({name:'',sec:0,started:false,done:ROOMS.map(()=>false),res:ROOMS.map(()=>[]),all:false,esc:false,snd:true,av:'putra'});
+let S=fresh(),R=null,F=null,AC=null,tt=null;
+try{const d=JSON.parse(localStorage.getItem('erbi6')||'null');if(d&&Array.isArray(d.done)&&d.done.length===ROOMS.length&&Array.isArray(d.res))S=Object.assign(fresh(),d)}catch(e){}
+const save=()=>{try{localStorage.setItem('erbi6',JSON.stringify(S))}catch(e){}};
+const score=()=>S.res.reduce((n,a)=>n+a.filter(Boolean).length,0);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const isOpen=i=>S.all||i===0||S.done[i-1];
+const norm=v=>String(v).toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cq=()=>ROOMS[R.i].qs[R.qi];
+const ans=q=>q.k==='mc'?q.o[q.a]:q.k==='fill'?q.ak:q.k==='order'?q.items.map((t,k)=>`(${k+1}) ${t}`).join(' '):q.items.map(([t,c])=>`${t} → ${q.cats[c]}`).join('; ');
+
+function tone(ok){if(!S.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime,fs=ok?[523,659,784]:[330,247];o.type='triangle';fs.forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*.09));g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+fs.length*.09+.15);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+fs.length*.09+.2)}catch(e){}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function show(id){document.querySelectorAll('.ov').forEach(o=>o.hidden=true);if(id){const o=$(id);o.hidden=false;o.scrollTop=0}document.body.classList.toggle('noscroll',!!id)}
+function showPop(h){$('#popbox').innerHTML=h;$('#pop').hidden=false;const f=$('#popbox input,#popbox button');if(f)f.focus()}
+function hidePop(){$('#pop').hidden=true}
+let lastFin=null,prevKeys=-1,mt=null;
+const AVS=[['putra','Putra'],['putri','Putri'],['jilbab','Putri berjilbab']];
+function heroSVG(av){
+  const sk='#c98a5a',sk2='#a86f42',hr='#2a1a14',mr='#a3192e',ln='#d9cfd1';
+  const leg=(c,x,f)=>`<g class="${c}"><rect x="${x}" y="57" width="7" height="23" rx="3" fill="${f}"/><rect x="${x}" y="73" width="7" height="7" fill="#fff"/><path d="M${x-1.5} 80h10a3 3 0 0 1 3 3v1.5h-13z" fill="#26201f"/></g>`;
+  const bottom=av==='putra'?`<path d="M19.5 51h23l1.2 13.5h-10.2l-2-5.5-2 5.5H18.3z" fill="${mr}"/>`:`<path d="M19.5 51h23l4.5 18H15z" fill="${mr}"/>`;
+  const backHair=av==='putri'?`<path d="M20.5 13c-3 7-2.5 15 1.5 19.5h7c-3.5-5-4.5-11-3.5-17z" fill="${hr}"/>`:'';
+  const head=av==='jilbab'
+    ?`<path d="M32 4.5c-8 0-13.5 6-13.5 13.2 0 4.6 1.6 7.6 3 9.6l-3.2 8.7c4.2 2.8 9 3.8 13.7 3.8s9.5-1 13.7-3.8l-3.2-8.7c1.4-2 3-5 3-9.6C45.5 10.5 40 4.5 32 4.5z" fill="#fff" stroke="${ln}" stroke-width="1"/><ellipse cx="34" cy="18.5" rx="7.6" ry="8.6" fill="${sk}"/>`
+    :`<rect x="27.5" y="25" width="7" height="7" fill="${sk2}"/><circle cx="31" cy="17" r="11" fill="${sk}"/><circle cx="21.6" cy="18.5" r="2.2" fill="${sk2}"/>`+
+     (av==='putri'?`<path d="M20 17C19.5 9 25 5 31.5 5S43 8.5 42.6 15.5c-3.5-3.4-8-4.6-12.4-4-3.8.5-7 2.4-10.2 5.5z" fill="${hr}"/><circle cx="25" cy="8.5" r="2.2" fill="#ffc23a"/>`
+      :`<path d="M20.2 16.8C19.8 9 25 5.2 31.5 5.2s11.2 3.6 11 10.3c-3.2-3-7.4-4.1-11.6-3.6-4 .4-7.3 2.2-10.7 4.9z" fill="${hr}"/>`);
+  const face=`<circle cx="35" cy="18" r="1.4" fill="${hr}"/><circle cx="40" cy="18" r="1.4" fill="${hr}"/><circle cx="38.6" cy="22" r="1.9" fill="#f07c7c" opacity=".5"/><path d="M34.8 23q2.1 1.9 4.2 0" stroke="${hr}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 60 90" aria-hidden="true"><ellipse cx="31" cy="86.5" rx="15" ry="3" fill="rgba(0,0,0,.28)"/><rect x="9" y="31" width="13" height="22" rx="4" fill="#ffc23a" stroke="#a86d00" stroke-width="1.5"/><g class="amB"><rect x="21" y="33" width="7" height="20" rx="3.5" fill="${sk2}"/><rect x="21" y="32" width="7" height="8" rx="3" fill="#ece6e7"/></g>${leg('lgB',23.5,sk2)}${leg('lgF',29.5,sk)}${bottom}<rect x="19" y="30" width="24" height="24" rx="7" fill="#fff" stroke="${ln}" stroke-width="1"/><path d="M23.5 31v20" stroke="#a86d00" stroke-width="2.4" stroke-linecap="round"/>${av==='jilbab'?'':`<path d="M31 32l2.6 2-2.6 9-2.6-9z" fill="${mr}"/>`}<circle cx="38" cy="40" r="1.8" fill="#ffc23a"/>${backHair}${head}${face}<g class="amF"><rect x="33" y="33" width="7" height="20" rx="3.5" fill="${sk}"/><rect x="33" y="32" width="7" height="8" rx="3" fill="#fff" stroke="${ln}" stroke-width=".8"/></g></svg>`;
+}
+function openRoom(i){
+  if(!(R&&R.i===i&&!R.fin))R={i,qi:0,phase:'notes',res:[],fin:false,psOpen:true};
+  show('#room');renderRoom();
+}
+function startQ(){
+  const q=cq();
+  Object.assign(R,{tries:0,locked:false,sel:-1,bad:new Set(),ord:[],om:null,mat:q.k==='match'?q.items.map(()=>-1):null,marks:null,fill:'',fok:false,fb:''});
+  R.oo=q.k==='mc'?shuffle(q.o.map((_,j)=>j)):null;
+  if(q.k==='order'){let p;do{p=shuffle(q.items.map((_,j)=>j))}while(p.every((v,k)=>v===k));R.pool=p}
+}
+function renderRoom(){
+  const r=ROOMS[R.i];
+  $('#rnum').textContent=`Ruang ${R.i+1} dari 8`;
+  $('#rname').textContent=r.f;
+  $('#dots').innerHTML=r.qs.map((_,k)=>`<span class="dot${k<R.res.length?(R.res[k]?' ok':' no'):''}${R.phase==='q'&&k===R.qi?' cur':''}"></span>`).join('');
+  const b=$('#rbody');
+  if(R.phase==='notes'){
+    b.innerHTML=`<article class="card note"><h2>Catatan di dinding</h2><p class="mut">Baca catatan ini dulu. Isinya membantumu menjawab ${r.qs.length} soal di ruang ini.</p><ul>${r.notes.map(n=>`<li>${n}</li>`).join('')}</ul><div class="act"><button class="btn" id="begin">Mulai memecahkan soal</button></div></article>`;
+    return;
+  }
+  const q=cq();let h='';
+  if(r.p)h+=`<details class="ps"${R.psOpen?' open':''}><summary>${r.pt}</summary><div class="txt">${r.p}</div></details>`;
+  h+=`<article class="card"><p class="qn">Soal ${R.qi+1} dari ${r.qs.length}</p><div class="q">${q.q}</div>`;
+  if(q.k==='mc'){
+    h+='<div class="opts">'+R.oo.map((j,n)=>{let c='';if(R.locked){if(j===q.a)c=' right';else if(j===R.sel)c=' wrong'}else if(R.bad.has(j))c=' wrong';else if(j===R.sel)c=' sel';
+      return `<button class="opt${c}" data-o="${j}"${R.locked||R.bad.has(j)?' disabled':''}><span class="l">${'ABCD'[n]}</span><span>${q.o[j]}</span></button>`}).join('')+'</div>';
+  }else if(q.k==='fill'){
+    h+=`<input class="fi${R.locked?(R.fok?' good':' bad'):''}" id="fi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ketik jawabanmu" aria-label="Jawaban" value="${esc(R.fill)}"${R.locked?' disabled':''}>`;
+  }else if(q.k==='order'){
+    const used=new Set(R.ord);
+    if(!R.locked)h+=`<p class="lbl">Ketuk kotak sesuai urutan</p><div class="pool">${R.pool.filter(j=>!used.has(j)).map(j=>`<button data-p="${j}">${q.items[j]}</button>`).join('')||'<span class="mut">Semua kotak sudah dipilih.</span>'}</div>`;
+    h+=`<p class="lbl">Urutanmu ${R.locked?'':'<small>(ketuk lagi untuk membatalkan)</small>'}</p><ol class="seq">${R.ord.map((j,k)=>`<li><button data-s="${k}" class="${R.om?(R.om[k]?'good':'bad'):''}"${R.locked?' disabled':''}><span class="n">${k+1}</span><span>${q.items[j]}</span></button></li>`).join('')||'<li class="empty">Belum ada yang dipilih.</li>'}</ol>`;
+  }else{
+    h+='<div>'+q.items.map(([t],m)=>{const v=R.mat[m],mk=R.marks?(R.marks[m]?' good':' bad'):'';
+      const ctl=q.cats.length<=3?`<div class="seg">${q.cats.map((c,ci)=>`<button data-m="${m}" data-c="${ci}" class="${v===ci?'on':''}"${R.locked?' disabled':''}>${c}</button>`).join('')}</div>`
+        :`<select data-ms="${m}"${R.locked?' disabled':''} aria-label="Pasangan untuk ${esc(t)}"><option value="-1">Pilih …</option>${q.cats.map((c,ci)=>`<option value="${ci}"${v===ci?' selected':''}>${c}</option>`).join('')}</select>`;
+      return `<div class="mrow${mk}"><span class="t">${t}</span>${ctl}</div>`}).join('')+'</div>';
+  }
+  h+=R.fb;
+  const last=R.qi===r.qs.length-1;
+  h+='<div class="act">'+(R.locked?`<button class="btn" id="nx">${last?'Ambil kunci ruang ini':'Soal berikutnya →'}</button>`
+    :`<button class="btn" id="chk">Periksa jawaban</button><button class="ghost" id="hint">Petunjuk</button>${q.k==='order'&&R.ord.length?'<button class="ghost" id="clr">Ulangi urutan</button>':''}`)+'</div></article>';
+  b.innerHTML=h;
+}
+function check(){
+  const q=cq();let ok;
+  if(q.k==='mc'){if(R.sel<0)return toast('Pilih salah satu jawaban dulu.');ok=R.sel===q.a}
+  else if(q.k==='fill'){const v=norm(R.fill);if(!v)return toast('Tulis jawabanmu dulu.');ok=q.acc.some(a=>norm(a)===v);R.fok=ok}
+  else if(q.k==='order'){if(R.ord.length<q.items.length)return toast('Susun semua kotak dulu.');R.om=R.ord.map((v,k)=>v===k);ok=R.om.every(Boolean)}
+  else{if(R.mat.some(v=>v<0))return toast('Lengkapi semua pasangan dulu.');R.marks=R.mat.map((v,k)=>v===q.items[k][1]);ok=R.marks.every(Boolean)}
+  if(ok){tone(true);const first=R.tries===0;R.locked=true;R.res.push(first);R.fb=`<div class="fb ok"><b>${first?'Tepat sekali!':'Benar!'}</b> ${q.e}</div>`}
+  else{tone(false);R.tries++;
+    if(R.tries<2){if(q.k==='mc'){R.bad.add(R.sel);R.sel=-1}R.fb=`<div class="fb no"><b>Belum tepat, coba sekali lagi.</b><br>Petunjuk: ${q.h}</div>`}
+    else{R.locked=true;R.res.push(false);R.fb=`<div class="fb no"><b>Jawaban yang benar:</b> ${ans(q)}<br>${q.e}</div>`}}
+  renderRoom();
+  const f=$('#rbody .fb');if(f)f.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function next(){
+  R.qi++;
+  if(R.qi>=ROOMS[R.i].qs.length)return finishRoom();
+  startQ();renderRoom();$('#room').scrollTop=0;
+}
+function finishRoom(){
+  const r=ROOMS[R.i],n=R.res.filter(Boolean).length,allDone=S.done.every((d,k)=>d||k===R.i);
+  R.fin=true;lastFin=R.i;S.done[R.i]=true;S.res[R.i]=R.res.slice();save();renderMap();
+  show(null);
+  showPop(`<div class="ktile">${r.key}</div><h2>Kunci ruang ${R.i+1} ditemukan!</h2><p>Kamu menjawab benar <b>${n} dari ${r.qs.length}</b> soal pada percobaan pertama.</p><p class="mut">${allDone?'Semua kunci terkumpul! Pintu keluar sudah bisa dibuka.':'Ruang berikutnya sekarang terbuka.'}</p><div class="act c"><button class="btn" data-act="map">Kembali ke peta</button></div>`);
+}
+
+function openFinal(){
+  if(S.esc)return showResult();
+  if(!S.done.every(Boolean))return toast('Kumpulkan 8 huruf kunci dulu, ya.');
+  if(!F)F={tiles:ROOMS.map(r=>r.key),put:[],fb:'',h:0};
+  show('#final');renderFinal();
+}
+function renderFinal(){
+  const slots=Array.from({length:8},(_,k)=>{const t=F.put[k];return `<span class="slot${t!=null?' got':''}">${t!=null?F.tiles[t]:''}</span>`}).join('');
+  const pool=F.tiles.map((L,k)=>F.put.includes(k)?'':`<button class="ltile" data-t="${k}" aria-label="Huruf ${L}">${L}</button>`).join('');
+  $('#fbody').innerHTML=`<article class="card fin"><h2>Pintu Keluar</h2><p>Kamu sudah mengumpulkan 8 huruf kunci. Ketuk huruf-huruf itu untuk menyusun <b>kata rahasia</b> pembuka pintu.</p><p class="mut">Kata ini adalah kemampuan yang sedang kamu latih di perpustakaan ini.</p><div class="slots" id="slots">${slots}</div><div class="tiles">${pool||'<span class="mut">Semua huruf sudah dipakai.</span>'}</div>${F.fb}<div class="act"><button class="btn" id="fchk">Buka pintu</button><button class="ghost" id="fdel">Hapus satu huruf</button><button class="ghost" id="fhint">Petunjuk</button></div></article>`;
+}
+function checkFinal(){
+  if(F.put.length<8)return toast('Pakai kedelapan huruf dulu.');
+  const w=F.put.map(k=>F.tiles[k]).join('');
+  if(w===WORD){tone(true);S.esc=true;save();renderMap();showResult();return}
+  tone(false);F.fb='<div class="fb no"><b>Pintu belum terbuka.</b> Coba susun ulang hurufnya atau minta petunjuk.</div>';F.put=[];renderFinal();
+  const s=$('#slots');s.classList.add('shake');s.addEventListener('animationend',()=>s.classList.remove('shake'),{once:true});
+}
+function showResult(){
+  const sc=score(),nilai=Math.round(sc/TOTAL*100),st=nilai>=85?3:nilai>=65?2:1;
+  const rows=ROOMS.map((r,i)=>{const b=S.res[i].filter(Boolean).length,n=r.qs.length,p=b/n;
+    return `<tr><td>${i+1}</td><td>${r.f}</td><td class="num">${b}/${n}</td><td><span class="tag ${p>=.8?'g':p>=.6?'m':'r'}">${p>=.8?'Sangat baik':p>=.6?'Cukup':'Perlu diulang'}</span></td></tr>`}).join('');
+  const weak=ROOMS.filter((r,i)=>S.res[i].filter(Boolean).length/r.qs.length<.6).map(r=>r.f);
+  $('#resbody').innerHTML=`<article class="card fin"><h2>Selamat, ${esc(S.name||'Penjelajah')}!</h2><p>Kamu berhasil kabur dari Perpustakaan Bahasa dengan kata rahasia <b>LITERASI</b>.</p><div class="stars">${STAR(st>=1)+STAR(st>=2)+STAR(st>=3)}</div>
+  <div class="sgrid"><div><b>${nilai}</b><span>Nilai</span></div><div><b>${sc}/${TOTAL}</b><span>Benar pertama</span></div><div><b>${fmt(S.sec)}</b><span>Waktu</span></div></div>
+  <p class="mut">${weak.length?'Materi yang perlu dipelajari lagi: '+weak.join(', ')+'.':'Semua materi sudah kamu kuasai dengan baik. Hebat!'}</p></article>
+  <article class="card" style="margin-top:18px"><h3>Hasil per ruang</h3><table class="stack"><thead><tr><th>Ruang</th><th>Materi</th><th>Benar</th><th>Keterangan</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="act"><button class="btn" id="again">Main lagi dari awal</button><button class="ghost" id="tomap">Kembali ke peta</button></div></article>`;
+  show('#result');
+}
+function renderTeacher(){
+  $('#tbody').innerHTML=`<p>Berisi ${TOTAL} soal latihan dari 8 sub materi, lengkap dengan kunci jawaban dan pembahasan. Di dalam game, urutan pilihan jawaban diacak, jadi huruf A–D pada game bisa berbeda dengan lembar ini.</p>
+  <div class="tctl"><button class="ghost" id="unl">Buka semua pintu: ${S.all?'nyala':'mati'}</button><button class="ghost" id="rst">Reset permainan</button></div>${W?`<p class="ty">Pindahkan tokoh langsung ke depan ruang (tanpa berjalan):</p><div class="tctl">${ROOMS.map((r,i)=>`<button class="ghost" data-tp="${i}">Ruang ${i+1}</button>`).join('')}<button class="ghost" data-tp="8">Pintu keluar</button></div>`:''}`+
+  ROOMS.map((r,i)=>`<section class="tsec"><h3>Ruang ${i+1} · ${r.f}</h3>${r.p?`<details class="ps" style="margin-top:12px"><summary>${r.pt}</summary><div class="txt">${r.p}</div></details>`:''}<ol class="kl">${r.qs.map(q=>`<li><div class="q2">${q.q}</div>${
+    q.k==='mc'?`<ol class="ab">${q.o.map((o,j)=>`<li${j===q.a?' class="k"':''}>${o}</li>`).join('')}</ol>`
+    :q.k==='match'?`<p class="ty">Soal memasangkan/mengelompokkan · pilihan: ${q.cats.join(' / ')}</p>`
+    :q.k==='order'?'<p class="ty">Soal mengurutkan (kotak diacak di dalam game)</p>':'<p class="ty">Soal isian singkat</p>'
+  }<p class="key"><b>Kunci:</b> ${ans(q)}</p><p class="pb"><b>Pembahasan:</b> ${q.e}</p></li>`).join('')}</ol></section>`).join('')+
+  `<section class="tsec"><h3>Pintu keluar</h3><p>Huruf kunci tiap ruang: ${ROOMS.map((r,i)=>`R${i+1} = ${r.key}`).join(', ')}. Kata rahasia: <b>LITERASI</b>.</p></section>`;
+}
+
+/* ================== DUNIA 3D (WebGL murni, tanpa library) ================== */
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+if(TOUCH)$('#game').classList.add('touch');
+function makeWorld(cv){
+  const gl=cv.getContext('webgl',{antialias:true,alpha:false})||cv.getContext('experimental-webgl');
+  if(!gl)return null;
+  /* ---- matematika ---- */
+  const I=()=>{const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m};
+  const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3]}return o};
+  const C=(...m)=>m.reduce(mul);
+  const T=(x,y,z)=>{const m=I();m[12]=x;m[13]=y;m[14]=z;return m};
+  const Sc=(x,y,z)=>{const m=I();m[0]=x;m[5]=y;m[10]=z;return m};
+  const RY=a=>{const c=Math.cos(a),s=Math.sin(a),m=I();m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m};
+  const RX=a=>{const c=Math.cos(a),s=Math.sin(a),m=I();m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m};
+  const persp=(f,a,n,fr)=>{const t=1/Math.tan(f/2),m=new Float32Array(16);m[0]=t/a;m[5]=t;m[10]=(fr+n)/(n-fr);m[11]=-1;m[14]=2*fr*n/(n-fr);return m};
+  const look=(e,c)=>{let zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;let xx=zz,xz=-zx;l=Math.hypot(xx,xz);xx/=l;xz/=l;const yx=zy*xz,yy=zz*xx-zx*xz,yz=-zy*xx;
+    return new Float32Array([xx,yx,zx,0,0,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1])};
+  const hex=h=>{const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
+  let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  /* ---- shader ---- */
+  const mk=(vs,fs)=>{const p=gl.createProgram();[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].forEach(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)});
+    gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+    const u={},a={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
+    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n)}return{p,u,a}};
+  const PS=mk(`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uPV;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;
+void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=(uM*vec4(aN,0.0)).xyz;vC=aC;gl_Position=uPV*w;}`,
+`precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;uniform vec3 uL;uniform vec3 uFog;uniform vec3 uEye;uniform float uGrid;uniform float uA;uniform float uEmit;
+void main(){vec3 n=normalize(vN);float d=max(dot(n,uL),0.0);float h=0.5+0.5*n.y;vec3 c=vC*(0.6+0.14*h+0.36*d+0.06*abs(n.x));c=mix(c,vC*1.12,uEmit);
+if(uGrid>0.5){vec2 f=fract(vW.xz*0.5);float l=step(f.x,0.04)+step(f.y,0.04);c*=1.0-0.08*min(l,1.0);}
+float fg=smoothstep(50.0,130.0,length(vW-uEye));gl_FragColor=vec4(mix(c,uFog,fg),uA);}`);
+  const PT=mk(`attribute vec3 aP;attribute vec2 aT;uniform mat4 uPV;uniform mat4 uM;varying vec2 vT;varying vec3 vW;
+void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vT=aT;gl_Position=uPV*w;}`,
+`precision mediump float;varying vec2 vT;varying vec3 vW;uniform sampler2D uS;uniform float uA;uniform vec3 uFog;uniform vec3 uEye;
+void main(){vec4 t=texture2D(uS,vT);if(t.a<0.04)discard;float fg=smoothstep(70.0,150.0,length(vW-uEye));gl_FragColor=vec4(mix(t.rgb,uFog,fg),t.a*uA);}`);
+  /* ---- geometri ---- */
+  const BOX=[];[[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]].forEach(([n,u,v])=>{
+    [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].forEach(([a,b])=>{for(let k=0;k<3;k++)BOX.push(.5*(n[k]+a*u[k]+b*v[k]));BOX.push(...n)})});
+  const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b};
+  const cubeB=buf(BOX);
+  const quadB=buf([-.5,-.5,0,0,0,.5,-.5,0,1,0,.5,.5,0,1,1,-.5,-.5,0,0,0,.5,.5,0,1,1,-.5,.5,0,0,1]);
+  /* ---- dunia statis (digabung jadi satu buffer) ---- */
+  const SV=[],CL=[];
+  const B=(x,z,y0,sx,sy,sz,col,ry=0,jit=0)=>{const m=C(T(x,y0+sy/2,z),RY(ry),Sc(sx,sy,sz));let[r,g,b]=hex(col);if(jit){const k=1+(rnd()-.5)*jit;r*=k;g*=k;b*=k}
+    const c=Math.cos(ry),s=Math.sin(ry);for(let i=0;i<36;i++){const o=i*6,px=BOX[o],py=BOX[o+1],pz=BOX[o+2],nx=BOX[o+3],nz=BOX[o+5];
+      SV.push(m[0]*px+m[4]*py+m[8]*pz+m[12],m[1]*px+m[5]*py+m[9]*pz+m[13],m[2]*px+m[6]*py+m[10]*pz+m[14],c*nx+s*nz,BOX[o+4],-s*nx+c*nz,r,g,b)}};
+  const CB=[];
+  const col=(x,z,hw,hd,ry,h,extra)=>CL.push(Object.assign({x,z,hw,hd,h,c:Math.cos(ry),s:Math.sin(ry)},extra||{}));
+  const BC=(x,z,y0,sx,sy,sz,c,ry=0,jit=0)=>{B(x,z,y0,sx,sy,sz,c,ry,jit);col(x,z,sx/2,sz/2,ry,y0+sy)};
+  const MAR='#8e1c2c',MARD='#6e1422',GOLD='#ffc23a',CREAM='#fffaf2',STONE='#d9d3c9';
+  const WALL=['#f4d35e','#ee964b','#7ec4cf','#9bdeac','#f7a9a8','#b8a1e3','#f6c177','#8fb8ed'];
+  const RR=ROOMS.map((q,i)=>{const a=Math.PI/2+i*Math.PI/4,cx=30*Math.cos(a),cz=30*Math.sin(a),ry=Math.atan2(-Math.cos(a),-Math.sin(a));
+    const r={i,a,cx,cz,ry,c:Math.cos(ry),s:Math.sin(ry)};r.L=(lx,lz)=>({x:cx+lx*r.c+lz*r.s,z:cz-lx*r.s+lz*r.c});const p=r.L(0,5.9);r.px=p.x;r.pz=p.z;return r});
+  RR.forEach(r=>{
+    const P=(lx,lz,y0,sx,sy,sz,c)=>{const w=r.L(lx,lz);B(w.x,w.z,y0,sx,sy,sz,c,r.ry)};
+    P(0,0,0,10.2,.4,8.2,'#a59f96');P(0,0,.4,9,4.6,7,WALL[r.i]);
+    [-4.5,4.5].forEach(x=>[-3.5,3.5].forEach(z=>P(x,z,.4,.7,4.6,.7,CREAM)));
+    P(0,0,4.6,9.3,.45,7.3,CREAM);
+    P(0,0,5,10.6,.6,8.6,MAR);P(0,0,5.6,8.6,.6,6.6,MARD);P(0,0,6.2,6.6,.6,4.6,MAR);P(0,0,6.8,4.4,.5,2.4,MARD);
+    P(0,3.55,.4,2.9,3.5,.16,CREAM);P(0,3.64,.4,2.1,3.0,.1,'#6b3b1f');P(0,3.7,.9,1.6,.9,.04,'#7d4a28');P(0,3.7,2.1,1.6,.9,.04,'#7d4a28');P(.72,3.72,1.7,.18,.18,.1,GOLD);
+    [-1,1].forEach(s=>{P(s*2.95,3.55,1.7,1.9,1.7,.14,CREAM);P(s*2.95,3.63,1.82,1.5,1.4,.1,'#bfe6ff');P(s*2.95,3.69,2.45,1.5,.09,.06,CREAM);P(s*2.95,3.69,1.82,.09,1.4,.06,CREAM)});
+    [-1,1].forEach(s=>{const w=r.L(s*4.55,0);B(w.x,w.z,1.9,.14,1.5,1.8,CREAM,r.ry);});
+    P(0,4.1,0,3.8,.2,.8,'#bdb6ad');{const w=r.L(0,4.1);col(w.x,w.z,1.9,.4,r.ry,.2)}
+    P(0,5.9-1.5,0,3.2,.09,.22,CREAM);P(0,5.9+1.5,0,3.2,.09,.22,CREAM);P(-1.5,5.9,0,.22,.09,3.2,CREAM);P(1.5,5.9,0,.22,.09,3.2,CREAM);
+    col(r.cx,r.cz,5.15,4.15,r.ry,7.3);CB.push({x:r.cx,z:r.cz,hw:5.4,hd:4.4,c:r.c,s:r.s,b:-1,h:7.6});
+  });
+  // jalan melingkar, jalan menuju taman, taman tengah
+  for(let k=0;k<60;k++){const a=k*Math.PI*2/60;B(24.4*Math.cos(a),24.4*Math.sin(a),-.04,3.5,.08,2.62,k%2?'#cfc8bc':'#c4bcae',-a)}
+  [[0,1],[0,-1],[1,0],[-1,0]].forEach(([dx,dz])=>{for(let d=11.8;d<23;d+=2.5)B(dx*d,dz*d,-.03,dx?2.5:3.2,.08,dx?3.2:2.5,d%5<2.5?'#cfc8bc':'#c4bcae')});
+  B(0,0,-.04,21,.08,21,STONE);
+  [[0,10.5,21.8,.6],[0,-10.5,21.8,.6],[10.5,0,.6,21.8],[-10.5,0,.6,21.8]].forEach(([x,z,sx,sz])=>B(x,z,-.03,sx,.1,sz,MAR));
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if((i+j)%2===0&&Math.abs(i)+Math.abs(j)>1)B(i*2.6,j*2.6,-.02,2.6,.08,2.6,'#e6e0d6');
+  BC(0,4,0,4.2,.3,4.2,'#ece7df');B(0,4,.3,3,.04,3,MAR);B(0,4,.34,1.2,.02,1.2,GOLD);
+  // gerbang keluar
+  [-2.9,2.9].forEach(x=>{BC(x,-6,0,1.3,6.4,1.3,MAR);CB.push({x,z:-6,hw:.8,hd:.8,c:1,s:0,b:-1,h:7.5});B(x,-6,6.4,1.6,.4,1.6,GOLD)});
+  B(0,-6,6.0,7.4,1.2,1.5,MAR);B(0,-6,7.2,7.9,.3,1.7,GOLD);B(0,-6,-.02,7.9,.14,3.4,'#bdb6ad');
+  col(0,-6,2.3,.2,0,6,{gate:1});
+  // lampu taman
+  [[-8.6,-8.6],[8.6,-8.6],[-8.6,8.6],[8.6,8.6]].forEach(([x,z])=>{BC(x,z,0,.36,3.6,.36,'#3b3b3b');B(x,z,3.6,.8,.7,.8,'#fff3b0');B(x,z,4.3,.95,.16,.95,'#3b3b3b')});
+  // rak buku di sisi barat
+  [-1,1].forEach(s=>{const z=s*4.2;BC(-8.6,z,0,1,3.2,3.4,'#7a4a2a');const bc=['#e0566c','#ffc23a','#7ec4cf','#9bdeac','#b8a1e3','#fffaf2','#ee964b'];
+    for(let row=0;row<3;row++)for(let k=0;k<7;k++){const h=.6+rnd()*.25;B(-8.04,z-1.45+k*.46+.1,.25+row*1,.14,h,.38,bc[(k+row*3)%7])}});
+  // halang rintang (bisa dilompati)
+  [[13,1.8,.6],[15.2,1.8,1.2],[17.4,1.8,1.8],[19.8,2.6,2.4]].forEach(([x,s,h],k)=>BC(x,-5,0,s,h,s,k%2?'#d79a4c':'#c98b3e',0,.1));
+  B(19.8,-5,2.4,.16,2.6,.16,'#eeeeee');B(20.45,-5,4.2,1.2,.75,.08,MAR);
+  [1,3,5,7].forEach(i=>{const a=Math.PI/2+i*Math.PI/4+Math.PI/8;BC(24.4*Math.cos(a),24.4*Math.sin(a),0,3.6,.6,.5,CREAM,-a);B(24.4*Math.cos(a),24.4*Math.sin(a),.6,3.7,.1,.56,MAR,-a)});
+  // pohon
+  const tree=(x,z,s)=>{BC(x,z,0,.7*s,2.2*s,.7*s,'#7a4a2a');CB.push({x,z,hw:1.6*s,hd:1.6*s,c:1,s:0,b:1.7*s,h:5.5*s});const ry=rnd()*1.5,g=['#4caf50','#3f9a45','#5cbf5f'];B(x,z,1.9*s,3*s,2.1*s,3*s,g[Math.floor(rnd()*3)],ry,.12);B(x,z,3.9*s,2*s,1.5*s,2*s,g[Math.floor(rnd()*3)],ry+.4,.12)};
+  RR.forEach(r=>{const a=r.a+Math.PI/8;tree(31*Math.cos(a),31*Math.sin(a),1.1)});
+  for(let k=0;k<46;k++){const a=rnd()*Math.PI*2,d=38+rnd()*11;tree(d*Math.cos(a),d*Math.sin(a),.8+rnd()*.6)}
+  [1,3,5,7,9,11,13,15].forEach(k=>{const a=k*Math.PI/8;if(k%4===1)tree(17*Math.cos(a),17*Math.sin(a),.9);const bx=14*Math.cos(a),bz=14*Math.sin(a);B(bx,bz,0,1.4,.7,1.4,'#5cbf5f',a,.2);B(bx,bz,.7,.3,.2,.3,'#ff7aa2')});
+  // pagar
+  const FN=96;for(let k=0;k<FN;k++){const a=k*Math.PI*2/FN,b=(k+.5)*Math.PI*2/FN,x=52*Math.cos(a),z=52*Math.sin(a);B(x,z,0,.4,1.4,.4,CREAM);
+    const len=2*52*Math.sin(Math.PI/FN);B(52*Math.cos(b),52*Math.sin(b),.45,.14,.16,len,CREAM,-b);B(52*Math.cos(b),52*Math.sin(b),.95,.14,.16,len,CREAM,-b)}
+  // awan
+  for(let k=0;k<14;k++){const a=rnd()*Math.PI*2,d=25+rnd()*45,x=d*Math.cos(a),z=d*Math.sin(a),y=27+rnd()*8;B(x,z,y,8+rnd()*5,2.4,5+rnd()*2,'#ffffff');B(x+2,z+1,y+1.6,5,2,4,'#ffffff');B(x-3,z-.5,y+.6,4,1.8,3.4,'#ffffff')}
+  const statB=buf(SV),statN=SV.length/9;
+  /* ---- tekstur dari canvas ---- */
+  const tex=c=>{const t=gl.createTexture();put(t,c);return t};
+  const put=(t,c)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+    [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v))};
+  const cnv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+  const rr=(x,X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  const FNT='Nunito,"Trebuchet MS",Arial,sans-serif',FNH='"Baloo 2",Nunito,"Trebuchet MS",Arial,sans-serif';
+  const fit=(x,t,max,size,font,wt)=>{let s=size;do{x.font=`${wt} ${s}px ${font}`;s-=2}while(x.measureText(t).width>max&&s>14)};
+  const lockIcon=(x,cx,cy,k)=>{x.save();x.translate(cx,cy);x.scale(k,k);x.lineWidth=7;x.strokeStyle='#fff';x.beginPath();x.arc(0,-8,14,Math.PI,0);x.stroke();x.fillStyle='#fff';rr(x,-20,-8,40,30,6);x.fill();x.fillStyle='#7a7a7a';x.beginPath();x.arc(0,4,5,0,7);x.fill();x.restore()};
+  const faceT=tex(cnv(128,128,(x)=>{x.fillStyle='#2a1a14';rr(x,34,40,13,24,6);x.fill();rr(x,81,40,13,24,6);x.fill();x.lineWidth=7;x.lineCap='round';x.strokeStyle='#2a1a14';x.beginPath();x.arc(64,66,26,.2*Math.PI,.8*Math.PI);x.stroke();x.fillStyle='rgba(240,124,124,.45)';x.beginPath();x.arc(30,78,9,0,7);x.arc(98,78,9,0,7);x.fill()}));
+  const shadT=tex(cnv(64,64,(x)=>{const g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}));
+  const letT=ROOMS.map(r=>tex(cnv(128,128,(x)=>{x.fillStyle='#a86d00';rr(x,6,12,116,112,22);x.fill();x.fillStyle=GOLD;rr(x,6,4,116,110,22);x.fill();x.fillStyle='#3a2600';x.font=`800 84px ${FNH}`;x.textAlign='center';x.textBaseline='middle';x.fillText(r.key,64,64)})));
+  const signC=ROOMS.map(()=>document.createElement('canvas')),signT=signC.map(c=>{c.width=512;c.height=200;return tex(c)});
+  const gateC=document.createElement('canvas');gateC.width=512;gateC.height=170;const gateT=tex(gateC);
+  const nameC=document.createElement('canvas');nameC.width=256;nameC.height=72;const nameT=tex(nameC);
+  function drawSigns(){
+    ROOMS.forEach((q,i)=>{const c=signC[i],x=c.getContext('2d'),st=S.done[i]?'done':isOpen(i)?'open':'lock';x.clearRect(0,0,512,200);
+      x.fillStyle='#fff';rr(x,8,8,496,184,40);x.fill();x.lineWidth=8;x.strokeStyle=st==='done'?'#a86d00':MAR;x.stroke();
+      x.fillStyle=st==='done'?GOLD:st==='open'?MAR:'#8a8a8a';x.beginPath();x.arc(100,100,62,0,7);x.fill();
+      x.textAlign='center';x.textBaseline='middle';
+      if(st==='lock')lockIcon(x,100,96,1.5);else{x.fillStyle=st==='done'?'#3a2600':'#fff';x.font=`800 70px ${FNH}`;x.fillText(st==='done'?q.key:String(i+1),100,106)}
+      x.textAlign='left';x.fillStyle='#22161a';fit(x,q.t,300,46,FNH,800);x.fillText(q.t,185,82);
+      x.font=`800 30px ${FNT}`;x.fillStyle=st==='done'?'#a86d00':st==='open'?'#17784a':'#b8322a';
+      x.fillText(st==='done'?`Selesai · ${S.res[i].filter(Boolean).length}/${q.qs.length} benar`:st==='open'?`Ruang ${i+1} · terbuka`:`Ruang ${i+1} · terkunci`,185,138);put(signT[i],c)});
+    const x=gateC.getContext('2d'),n=S.done.filter(Boolean).length,op=n===8;x.clearRect(0,0,512,170);x.fillStyle=MAR;rr(x,8,8,496,154,36);x.fill();x.lineWidth=8;x.strokeStyle=GOLD;x.stroke();
+    x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font=`800 56px ${FNH}`;x.fillText('PINTU KELUAR',256,66);x.fillStyle=GOLD;x.font=`800 32px ${FNT}`;x.fillText(S.esc?'Kamu sudah keluar!':op?'Terbuka! Masuk ke sini':`${n}/8 huruf kunci`,256,122);put(gateT,gateC);
+    const y=nameC.getContext('2d'),nm=S.name||'Kamu';y.clearRect(0,0,256,72);y.font=`800 34px ${FNT}`;const w=Math.min(244,y.measureText(nm).width+36);y.fillStyle='rgba(30,10,15,.62)';rr(y,128-w/2,8,w,56,28);y.fill();y.fillStyle='#fff';y.textAlign='center';y.textBaseline='middle';y.fillText(nm,128,38,220);put(nameT,nameC);
+  }
+  drawSigns();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawSigns();drawn=false});
+  /* ---- pemain & kamera ---- */
+  let last=0,drawn=false;
+  const P={x:0,y:.3,z:4,vx:0,vz:0,vy:0,yaw:0,ground:true,phase:0,move:0};
+  let camYaw=Math.PI,camPitch=.34,camDist=9.5,camCur=9.5,jumpQ=false,tNow=0,goalT=0,promptKey='',near=null;
+  const keys=new Set(),joy={id:null,ox:0,oy:0,x:0,y:0},lk={id:null,x:0,y:0};
+  const parts=[];
+  function faceTo(y){P.yaw=y;camYaw=y+Math.PI}
+  function spawn(){Object.assign(P,{x:0,y:.3,z:4,vx:0,vz:0,vy:0});faceTo(0)}
+  function teleport(i){if(i===8){Object.assign(P,{x:0,y:0,z:-2.6,vx:0,vz:0,vy:0});faceTo(Math.PI);return}const r=RR[i],dx=-Math.cos(r.a),dz=-Math.sin(r.a);Object.assign(P,{x:r.px+dx*1.6,y:0,z:r.pz+dz*1.6,vx:0,vz:0,vy:0});faceTo(r.ry+Math.PI)}
+  function celebrate(i){const r=RR[i];faceTo(r.ry+Math.PI);const pal=['#ffc23a','#ff5d73','#7ec4cf','#9bdeac','#b8a1e3','#ffffff'];
+    for(let k=0;k<80;k++)parts.push({x:r.px,y:1.2,z:r.pz,vx:(rnd()-.5)*7,vy:5+rnd()*6,vz:(rnd()-.5)*7,c:hex(pal[k%pal.length]),l:2+rnd(),r:rnd()*6})}
+  const gateOpen=()=>S.done.every(Boolean);
+  function target(){if(S.esc)return null;const n=nextSpot();return n===8?{x:0,z:-4.2,n}:{x:RR[n].px,z:RR[n].pz,n}}
+  /* ---- tabrakan ---- */
+  function collide(){for(const c of CL){if(c.gate&&gateOpen())continue;if(P.y>=c.h-.32)continue;
+      const dx=P.x-c.x,dz=P.z-c.z;let lx=c.c*dx-c.s*dz,lz=c.s*dx+c.c*dz;const qx=Math.max(-c.hw,Math.min(c.hw,lx)),qz=Math.max(-c.hd,Math.min(c.hd,lz));
+      let ex=lx-qx,ez=lz-qz,d=Math.hypot(ex,ez);const R=.45;if(d>=R)continue;
+      if(d<1e-5){const px=c.hw-Math.abs(lx),pz=c.hd-Math.abs(lz);if(px<pz)lx=Math.sign(lx||1)*(c.hw+R);else lz=Math.sign(lz||1)*(c.hd+R)}else{lx+=ex/d*(R-d);lz+=ez/d*(R-d)}
+      P.x=c.x+c.c*lx+c.s*lz;P.z=c.z-c.s*lx+c.c*lz}}
+  function support(){let g=0;for(const c of CL){if(c.gate)continue;const dx=P.x-c.x,dz=P.z-c.z,lx=c.c*dx-c.s*dz,lz=c.s*dx+c.c*dz;
+      if(Math.abs(lx)<=c.hw+.2&&Math.abs(lz)<=c.hd+.2&&P.y>=c.h-.35)g=Math.max(g,c.h)}return g}
+  /* ---- update ---- */
+  function update(dt){
+    let ix=0,iz=0;if(keys.has('KeyW')||keys.has('ArrowUp'))iz+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))iz-=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))ix-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))ix+=1;
+    ix+=joy.x;iz-=joy.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
+    const sy=Math.sin(camYaw),cy=Math.cos(camYaw),mx=-sy*iz+cy*ix,mz=-cy*iz-sy*ix,SP=6.5,k=Math.min(1,dt*12);
+    P.vx+=(mx*SP-P.vx)*k;P.vz+=(mz*SP-P.vz)*k;
+    if(Math.hypot(mx,mz)>.05){const ty=Math.atan2(mx,mz);let d=ty-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*12)}
+    P.x+=P.vx*dt;P.z+=P.vz*dt;collide();const rd=Math.hypot(P.x,P.z);if(rd>50){P.x*=50/rd;P.z*=50/rd}
+    if(jumpQ&&P.ground){P.vy=8.4;P.ground=false;tick()}jumpQ=false;
+    P.vy-=24*dt;P.y+=P.vy*dt;const g=support();if(P.y<=g){P.y=g;P.vy=0;P.ground=true}else if(P.y-g>.06)P.ground=false;
+    const sp=Math.hypot(P.vx,P.vz);P.move=Math.min(1,sp/SP);P.phase+=dt*sp*1.55;
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.vy-=12*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.l-=dt;p.r+=dt*6;if(p.y<.05){p.y=.05;p.vy*=-.3;p.vx*=.6;p.vz*=.6}if(p.l<=0)parts.splice(i,1)}
+    // prompt dekat pintu
+    let best=null,bd=9;RR.forEach(r=>{const d=Math.hypot(P.x-r.px,P.z-r.pz);if(d<2.6&&d<bd){bd=d;best={k:'r',i:r.i}}});
+    if(Math.hypot(P.x,P.z+4.2)<3&&P.z>-6)best={k:'g'};near=best;
+    const st=best?(best.k==='g'?'g'+(S.esc?'e':gateOpen()?'o':'l')+S.done.filter(Boolean).length:'r'+best.i+(S.done[best.i]?'d':isOpen(best.i)?'o':'l')):'';
+    if(st!==promptKey){promptKey=st;setPrompt(best)}
+    goalT-=dt;if(goalT<=0){goalT=.3;setGoal()}
+  }
+  function tick(){if(!S.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='square';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(600,t+.12);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.16)}catch(e){}}
+  function setGoal(){const t=target(),g=$('#goal');
+    if(!t){g.innerHTML='<b>Selamat!</b> Kamu sudah keluar. Jelajahi dunia sesukamu.';return}
+    const d=Math.round(Math.hypot(P.x-t.x,P.z-t.z));g.innerHTML=t.n===8?`<b>Tujuan:</b> Pintu keluar · ${d} m`:`<b>Tujuan:</b> Ruang ${t.n+1} · ${esc(ROOMS[t.n].t)} · ${d} m`}
+  /* ---- render ---- */
+  const SKY=hex('#9ad8ff'),LD=(()=>{const v=[.45,.85,.35],l=Math.hypot(...v);return v.map(x=>x/l)})();
+  const K={}; const kc=h=>K[h]||(K[h]=hex(h));
+  function resize(){const dpr=Math.min(window.devicePixelRatio||1,innerWidth<700?1.6:2),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  function render(t){
+    gl.viewport(0,0,cv.width,cv.height);gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
+    const tg=[P.x,P.y+1.7,P.z],cp=Math.cos(camPitch),dir=[Math.sin(camYaw)*cp,Math.sin(camPitch),Math.cos(camYaw)*cp];
+    let allow=camDist;for(let k=1;k<=28;k++){const s=camDist*k/28,x=tg[0]+dir[0]*s,y=tg[1]+dir[1]*s,z=tg[2]+dir[2]*s;
+      if(CB.some(c=>{const dx=x-c.x,dz=z-c.z;return y>c.b&&y<c.h&&Math.abs(c.c*dx-c.s*dz)<c.hw&&Math.abs(c.s*dx+c.c*dz)<c.hd})){allow=Math.max(1.6,camDist*(k-1)/28-.3);break}}
+    camCur+=(allow-camCur)*(allow<camCur?.5:.08);
+    let eye=[tg[0]+dir[0]*camCur,tg[1]+dir[1]*camCur,tg[2]+dir[2]*camCur];eye[1]=Math.max(.6,eye[1]);
+    const PV=mul(persp(1.0,cv.width/cv.height,.1,240),look(eye,tg));
+    gl.useProgram(PS.p);const u=PS.u,a=PS.a;gl.uniformMatrix4fv(u.uPV,false,PV);gl.uniform3fv(u.uL,LD);gl.uniform3fv(u.uFog,SKY);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uA,1);gl.uniform1f(u.uEmit,0);
+    // statis
+    gl.bindBuffer(gl.ARRAY_BUFFER,statB);gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,36,0);gl.enableVertexAttribArray(a.aN);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,36,12);
+    gl.enableVertexAttribArray(a.aC);gl.vertexAttribPointer(a.aC,3,gl.FLOAT,false,36,24);gl.uniform1f(u.uGrid,0);gl.uniformMatrix4fv(u.uM,false,I());gl.drawArrays(gl.TRIANGLES,0,statN);
+    // dinamis
+    gl.bindBuffer(gl.ARRAY_BUFFER,cubeB);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,24,12);gl.disableVertexAttribArray(a.aC);
+    const box=(m,c,al=1,em=0)=>{gl.uniformMatrix4fv(u.uM,false,m);gl.vertexAttrib3f(a.aC,c[0],c[1],c[2]);gl.uniform1f(u.uA,al);gl.uniform1f(u.uEmit,em);gl.drawArrays(gl.TRIANGLES,0,36)};
+    gl.uniform1f(u.uGrid,1);box(C(T(0,-.5,0),Sc(260,1,260)),kc('#7cc35a'));gl.uniform1f(u.uGrid,0);
+    const trans=[],tgt=target();
+    RR.forEach(r=>{const i=r.i,d=S.done[i],o=isOpen(i),isT=tgt&&tgt.n===i,pulse=.5+.5*Math.sin(t*4);
+      box(C(T(r.px,.04,r.pz),RY(r.ry),Sc(2.7,.1,2.7)),kc(d?'#ffc23a':o?'#35d07f':'#e0566c'),1,isT?.35+.5*pulse:d?.3:.1);
+      if(!o){const w=r.L(0,3.95);trans.push([C(T(w.x,2.05,w.z),RY(r.ry),Sc(3.1,3.3,.22)),kc('#ff4d6d'),.36+.08*pulse,.6])}});
+    const gp=.5+.5*Math.sin(t*3);trans.push([C(T(0,3.2,-6),Sc(4.6,6.2,.26)),kc(gateOpen()?'#ffd75e':'#ff4d6d'),gateOpen()?.3+.15*gp:.38,.7]);
+    if(tgt&&Math.hypot(P.x-tgt.x,P.z-tgt.z)>7)trans.push([C(T(tgt.x,22,tgt.z),Sc(1.9,44,1.9)),kc('#ffe27a'),.18+.06*Math.sin(t*3),1]);
+    // tokoh
+    drawChar(box,t);
+    // panah penunjuk
+    if(tgt&&Math.hypot(P.x-tgt.x,P.z-tgt.z)>4){const ang=Math.atan2(tgt.x-P.x,tgt.z-P.z),A=C(T(P.x,P.y+3.15+.12*Math.sin(t*4),P.z),RY(ang)),gc=kc('#ffc23a');
+      box(C(A,Sc(.16,.1,.7)),gc,1,.6);box(C(A,T(-.17,0,.32),RY(.8),Sc(.15,.1,.52)),gc,1,.6);box(C(A,T(.17,0,.32),RY(-.8),Sc(.15,.1,.52)),gc,1,.6)}
+    parts.forEach(p=>box(C(T(p.x,p.y,p.z),RY(p.r),RX(p.r*.7),Sc(.16,.16,.05)),p.c,1,.3));
+    // transparan
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+    trans.forEach(([m,c,al,em])=>box(m,c,al,em));
+    // tekstur
+    gl.useProgram(PT.p);const v=PT.u,b=PT.a;gl.uniformMatrix4fv(v.uPV,false,PV);gl.uniform3fv(v.uFog,SKY);gl.uniform3fv(v.uEye,eye);gl.uniform1f(v.uA,1);gl.uniform1i(v.uS,0);gl.activeTexture(gl.TEXTURE0);
+    for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,quadB);gl.enableVertexAttribArray(b.aP);gl.vertexAttribPointer(b.aP,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(b.aT);gl.vertexAttribPointer(b.aT,2,gl.FLOAT,false,20,12);
+    const q=(tx,m,al=1)=>{gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniformMatrix4fv(v.uM,false,m);gl.uniform1f(v.uA,al);gl.drawArrays(gl.TRIANGLES,0,6)};
+    q(shadT,C(T(P.x,support()+.06,P.z),RX(-Math.PI/2),Sc(1.4,1.4,1)),Math.max(.25,1-(P.y-support())*.3));
+    gl.depthMask(true);
+    const rx=Math.cos(camYaw),rz=-Math.sin(camYaw),nx=Math.sin(camYaw),nz=Math.cos(camYaw);
+    const bb=(tx,x,y,z,w,h)=>q(tx,new Float32Array([rx*w,0,rz*w,0,0,h,0,0,nx,0,nz,0,x,y,z,1]));
+    q(faceT,C(T(P.x,P.y,P.z),RY(P.yaw),T(0,1.88,.296),Sc(.52,.52,1)));
+    bb(nameT,P.x,P.y+2.78,P.z,1.55,.44);
+    RR.forEach(r=>{const w=r.L(0,1.4);bb(signT[r.i],w.x,8.9,w.z,6,2.34);if(S.done[r.i])bb(letT[r.i],r.px,2.5+.2*Math.sin(t*2.2+r.i),r.pz,1.15,1.15)});
+    bb(gateT,0,8.75,-6,6,2);
+  }
+  /* ---- tokoh gaya blok ---- */
+  function drawChar(box){
+    const SK=kc('#c98a5a'),HR=kc('#2a1a14'),MR=kc(MAR),WH=kc('#ffffff'),HJ=kc('#f7f7f7'),SH=kc('#26201f'),GD=kc(GOLD),av=S.av||'putra';
+    const B0=C(T(P.x,P.y,P.z),RY(P.yaw)),air=!P.ground,sw=Math.sin(P.phase)*.75*P.move,idle=(1-P.move)*Math.sin(tNow*2)*.05;
+    const seg=(M,list,w)=>list.forEach(([y0,h,c,dz=0,dw=0])=>box(C(M,T(0,-(y0+h/2),dz),Sc(w,h,w+dw)),c));
+    [-1,1].forEach(s=>{const L=C(B0,T(s*.2,.8,0),RX(air?(s>0?.55:-.35):s*sw));
+      seg(L,av==='putra'?[[0,.3,MR],[.3,.32,SK],[.62,.1,WH],[.72,.08,SH,.05,.1]]:[[0,.62,SK],[.62,.1,WH],[.72,.08,SH,.05,.1]],.38)});
+    if(av!=='putra')box(C(B0,T(0,.62,0),Sc(.92,.44,.54)),MR);
+    box(C(B0,T(0,1.2,0),Sc(.8,.8,.42)),WH);
+    box(C(B0,T(0,1.37,.216),Sc(.11,.36,.03)),MR);box(C(B0,T(.23,1.42,.216),Sc(.12,.12,.03)),GD);
+    box(C(B0,T(0,1.22,-.34),Sc(.64,.66,.26)),GD);box(C(B0,T(0,1.42,-.48),Sc(.6,.24,.04)),kc('#e0a21a'));
+    [-1,1].forEach(s=>{const A=C(B0,T(s*.6,1.56,0),RX(air?-2.7:-s*sw*.9+idle*s));seg(A,[[0,.26,WH],[.26,.54,SK]],.36)});
+    box(C(B0,T(0,1.88,0),Sc(.58,.58,.58)),SK);
+    if(av==='jilbab'){box(C(B0,T(0,2.21,0),Sc(.68,.1,.68)),HJ);box(C(B0,T(0,1.86,-.31),Sc(.68,.74,.06)),HJ);[-1,1].forEach(s=>box(C(B0,T(s*.32,1.86,0),Sc(.04,.74,.68)),HJ));
+      box(C(B0,T(0,2.13,.31),Sc(.68,.1,.05)),HJ);box(C(B0,T(0,1.58,.28),Sc(.6,.1,.1)),HJ);box(C(B0,T(0,1.45,.02),Sc(.92,.36,.52)),HJ)}
+    else{box(C(B0,T(0,2.2,-.02),Sc(.62,.12,.64)),HR);box(C(B0,T(0,2.13,.27),Sc(.62,.1,.1)),HR);
+      if(av==='putri'){box(C(B0,T(0,1.82,-.31),Sc(.64,.76,.08)),HR);[-1,1].forEach(s=>box(C(B0,T(s*.31,1.92,-.05),Sc(.05,.52,.52)),HR));box(C(B0,T(.2,2.27,.12),Sc(.15,.07,.15)),GD)}
+      else{box(C(B0,T(0,1.98,-.3),Sc(.62,.42,.06)),HR);[-1,1].forEach(s=>box(C(B0,T(s*.3,2.03,-.06),Sc(.04,.3,.5)),HR))}}
+  }
+  /* ---- prompt ---- */
+  function setPrompt(b){const p=$('#prompt');if(!b){p.hidden=true;return}p.hidden=false;
+    if(b.k==='g'){const n=S.done.filter(Boolean).length;p.innerHTML=S.esc?'<b>Kamu sudah keluar!</b><button class="btn" id="enter">Lihat hasil<kbd>E</kbd></button>':gateOpen()?'<b>Pintu keluar terbuka!</b><button class="btn" id="enter">Susun kata rahasia<kbd>E</kbd></button>':`<b>Pintu keluar terkunci</b><span>Kumpulkan 8 huruf kunci dulu (${n}/8).</span>`;return}
+    const i=b.i,q=ROOMS[i];
+    p.innerHTML=S.done[i]?`<b>Ruang ${i+1} selesai · huruf ${q.key}</b><button class="btn" id="enter">Main lagi<kbd>E</kbd></button>`
+      :isOpen(i)?`<b>Ruang ${i+1} · ${esc(q.t)}</b><button class="btn" id="enter">Masuk ruang<kbd>E</kbd></button>`
+      :`<b>Ruang ${i+1} terkunci</b><span>Selesaikan Ruang ${i} dulu, ya.</span>`;
+  }
+  function interact(){const b=near;if(!b)return;
+    if(b.k==='g'){if(S.esc)return showResult();if(gateOpen())return go(()=>openFinal());tone(false);return}
+    if(isOpen(b.i))go(()=>openRoom(b.i));else tone(false)}
+  function go(f){keys.clear();joy.x=joy.y=0;knob(0,0);const fl=$('#flash');fl.classList.add('on');setTimeout(()=>{f();fl.classList.remove('on')},220)}
+  /* ---- input ---- */
+  const knob=(x,y)=>{$('#knob').style.transform=`translate(${x}px,${y}px)`};
+  const paused=()=>!$('#pop').hidden||[...document.querySelectorAll('.ov')].some(o=>!o.hidden);
+  cv.addEventListener('pointerdown',e=>{if(paused())return;cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&joy.id==null){joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;const j=$('#joy');j.style.left=(e.clientX-62)+'px';j.style.top=(e.clientY-62)+'px';j.style.bottom='auto'}
+    else if(lk.id==null){lk.id=e.pointerId;lk.x=e.clientX;lk.y=e.clientY}});
+  cv.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const l=Math.hypot(dx,dy),m=52;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;knob(dx,dy)}
+    else if(e.pointerId===lk.id){camYaw-=(e.clientX-lk.x)*.0065;camPitch=Math.max(.06,Math.min(1.15,camPitch+(e.clientY-lk.y)*.004));lk.x=e.clientX;lk.y=e.clientY}});
+  const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;knob(0,0);const j=$('#joy');j.style.left='';j.style.top='';j.style.bottom=''}if(e.pointerId===lk.id)lk.id=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();camDist=Math.max(5,Math.min(17,camDist+e.deltaY*.01))},{passive:false});
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  $('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQ=true});
+  $('#prompt').addEventListener('click',e=>{if(e.target.closest('#enter'))interact()});
+  document.addEventListener('keydown',e=>{if(paused()||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);e.preventDefault()}
+    else if(e.code==='Space'){jumpQ=true;e.preventDefault()}
+    else if(e.code==='KeyE'||(e.code==='Enter'&&(e.target===document.body||e.target===cv))){e.preventDefault();interact()}});
+  document.addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('blur',()=>keys.clear());
+  if(TOUCH){$('#joy').hidden=false;$('#jump').hidden=false}
+  new ResizeObserver(()=>{resize();drawn=false}).observe(cv);resize();
+  /* ---- loop ---- */
+  function frame(ms){requestAnimationFrame(frame);const t=ms/1000;
+    if(paused()||document.hidden){last=0;if(!drawn){render(tNow);drawn=true}return}
+    drawn=false;const dt=last?Math.min(.05,t-last):.016;last=t;tNow+=dt;update(dt);render(tNow)}
+  requestAnimationFrame(frame);
+  return{refresh:()=>{drawSigns();promptKey='';goalT=0;drawn=false},spawn,teleport,celebrate,interact,faceTo,get P(){return P}};
+}
+let W=null;
+try{W=makeWorld($('#cv'))}catch(err){console.warn('3D tidak tersedia:',err);W=null}
+
+/* ================== HUD & alur permainan ================== */
+function nextSpot(){for(let i=0;i<ROOMS.length;i++)if(isOpen(i)&&!S.done[i])return i;return 8}
+function say(t,ms){const m=$('#msg');m.textContent=t;m.classList.add('on');clearTimeout(mt);mt=setTimeout(()=>m.classList.remove('on'),ms||3800)}
+function renderMap(){
+  const n=S.done.filter(Boolean).length;
+  $('#keys').innerHTML=ROOMS.map((r,i)=>`<span class="slot${S.done[i]?' got':''}${S.done[i]&&prevKeys>=0&&n>prevKeys&&i===lastFin?' pop':''}">${S.done[i]?r.key:''}</span>`).join('');
+  prevKeys=n;
+  $('#sc').textContent=`Skor ${score()}/${TOTAL}`;$('#tm').textContent=fmt(S.sec);
+  $('#snd').textContent=S.snd?'Suara':'Bisu';
+  if(W)W.refresh();
+  else{$('#ftm').textContent=`Skor ${score()}/${TOTAL} · ${n}/8 kunci`;
+    $('#flist').innerHTML=ROOMS.map((r,i)=>`<button data-fr="${i}"${isOpen(i)?'':' disabled'}>Ruang ${i+1}<br>${r.t}<br><small>${S.done[i]?'Selesai · huruf '+r.key:isOpen(i)?'Terbuka':'Terkunci'}</small></button>`).join('')+`<button data-fr="8"${n===8?'':' disabled'}>Pintu keluar<br><small>${n}/8 kunci</small></button>`}
+}
+function backToWorld(){show(null);renderMap();$('#cv').focus({preventScroll:true})}
+function startGame(){
+  const v=($('#nm')?.value||'').trim().slice(0,30);
+  S.name=v;S.started=true;save();hidePop();renderMap();
+  if(W){W.spawn();say(`Halo${S.name?', '+S.name:''}! Ikuti panah kuning dan cahaya ke Ruang 1.`,5000)}
+}
+function ctlHTML(){return TOUCH
+  ?'<ul class="ctl"><li><b>Jalan:</b> geser jempol di sisi kiri layar (joystick).</li><li><b>Lompat:</b> tombol kuning di kanan bawah.</li><li><b>Putar kamera:</b> geser jari di sisi kanan layar.</li><li><b>Masuk ruang:</b> berdiri di kotak hijau depan pintu, lalu ketuk <b>Masuk ruang</b>.</li></ul>'
+  :'<ul class="ctl"><li><b>Jalan:</b> W A S D atau tombol panah.</li><li><b>Lompat:</b> Spasi.</li><li><b>Putar kamera:</b> seret mouse. <b>Zoom:</b> scroll.</li><li><b>Masuk ruang:</b> berdiri di kotak hijau depan pintu, lalu tekan <b>E</b>.</li></ul>'}
+function startPop(){
+  showPop(`<h2>Kabur dari Perpustakaan Bahasa</h2><p>Kamu terkunci di kampus Perpustakaan Bahasa! Berjalanlah ke 8 gedung ruang. Di setiap gedung ada soal yang harus kamu pecahkan untuk mendapat 1 huruf kunci. Kumpulkan 8 huruf untuk membuka pintu keluar.</p><p><b>Pilih tokohmu:</b></p><div class="avs">${AVS.map(([k,l])=>`<button class="av${S.av===k?' on':''}" data-av="${k}" aria-label="Tokoh ${l}">${heroSVG(k)}${l}</button>`).join('')}</div><input class="fi" id="nm" maxlength="30" placeholder="Tulis namamu" aria-label="Nama pemain" value="${esc(S.name)}">${W?ctlHTML():''}<div class="act c"><button class="btn" data-act="start">Mulai petualangan</button></div>`);
+}
+function helpPop(){showPop(`<h2>Cara bermain</h2>${ctlHTML()}<p>Ikuti <b>panah kuning</b> di atas kepala tokohmu dan <b>tiang cahaya</b> untuk menemukan ruang berikutnya. Gedung yang terkunci punya dinding merah di depan pintunya.</p><p>Di dalam ruang, baca catatan dulu lalu jawab soalnya. Kalau salah, ada petunjuk dan satu kesempatan lagi. Skor dihitung dari jawaban yang benar pada percobaan pertama.</p><p class="mut">Cerita, teks bacaan, dan data infografik di dalam game ini adalah contoh buatan untuk latihan.</p><div class="act c"><button class="btn" data-act="map">Lanjut main</button></div>`)}
+let rstArm=0;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const d=b.dataset;
+  if('av' in d){S.av=d.av;save();document.querySelectorAll('.av').forEach(x=>x.classList.toggle('on',x.dataset.av===S.av));return}
+  if('tp' in d){if(W){W.teleport(+d.tp);backToWorld()}return}
+  if('fr' in d){const i=+d.fr;return i===8?openFinal():openRoom(i)}
+  if(d.act==='map'){hidePop();backToWorld();
+    if(lastFin!=null){const i=lastFin,k=ROOMS[i].key,n=nextSpot();if(W)W.celebrate(i);lastFin=null;
+      say(`Hore! Kamu dapat huruf ${k}. `+(n===8?'Semua kunci terkumpul, ayo ke pintu keluar di tengah taman!':`Sekarang ikuti panah ke Ruang ${n+1}.`),4500)}
+    return}
+  if(d.act==='start')return startGame();
+  switch(b.id){
+    case 'back':case 'fback':case 'rback':case 'tback':case 'tomap':backToWorld();return;
+    case 'guru':case 'guru2':renderTeacher();show('#teacher');return;
+    case 'help':helpPop();return;
+    case 'snd':S.snd=!S.snd;save();renderMap();return;
+    case 'begin':R.phase='q';startQ();renderRoom();$('#room').scrollTop=0;return;
+    case 'chk':return check();
+    case 'hint':R.fb=`<div class="fb hint"><b>Petunjuk:</b> ${cq().h}</div>`;renderRoom();return;
+    case 'nx':return next();
+    case 'clr':R.ord=[];R.om=null;renderRoom();return;
+    case 'fchk':return checkFinal();
+    case 'fdel':F.put.pop();F.fb='';renderFinal();return;
+    case 'fhint':F.h=Math.min(F.h+1,FH.length);F.fb=`<div class="fb hint"><b>Petunjuk:</b> ${FH.slice(0,F.h).join(' ')}</div>`;renderFinal();return;
+    case 'again':{const n=S.name,s=S.snd,a=S.av;S=fresh();S.name=n;S.snd=s;S.av=a;S.started=true;R=null;F=null;prevKeys=-1;save();backToWorld();if(W)W.spawn();say('Petualangan baru dimulai! Ikuti panah ke Ruang 1.');return}
+    case 'unl':S.all=!S.all;save();renderMap();b.textContent='Buka semua pintu: '+(S.all?'nyala':'mati');return;
+    case 'rst':
+      if(Date.now()-rstArm>4000){rstArm=Date.now();b.textContent='Yakin? Ketuk lagi untuk reset';return}
+      {const a=S.av;S=fresh();S.av=a}R=null;F=null;prevKeys=-1;save();renderMap();show(null);if(W)W.spawn();startPop();return;
+  }
+  if('o' in d){R.sel=+d.o;renderRoom();return}
+  if('p' in d){R.ord.push(+d.p);R.om=null;renderRoom();return}
+  if('s' in d){R.ord.splice(+d.s,1);R.om=null;renderRoom();return}
+  if('c' in d){R.mat[+d.m]=+d.c;R.marks=null;renderRoom();return}
+  if('t' in d){if(F.put.length<8){F.put.push(+d.t);F.fb='';renderFinal()}return}
+});
+document.addEventListener('change',e=>{const s=e.target;if(s.matches('[data-ms]')){R.mat[+s.dataset.ms]=+s.value;if(R.marks){R.marks=null;document.querySelectorAll('#rbody .mrow').forEach(m=>m.classList.remove('good','bad'))}}});
+document.addEventListener('input',e=>{if(e.target.id==='fi')R.fill=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='fi'){e.preventDefault();check()}else if(e.target.id==='nm'){e.preventDefault();startGame()}});
+$('#rbody').addEventListener('toggle',e=>{if(e.target.matches('details.ps'))R.psOpen=e.target.open},true);
+setInterval(()=>{if(S.started&&!S.esc&&!document.hidden){S.sec++;$('#tm').textContent=fmt(S.sec);if(S.sec%5===0)save()}},1000);
+
+if(!W){$('#game').hidden=true;$('#fallback').hidden=false}
+renderMap();
+if(!S.started)startPop();
+else setTimeout(()=>{const n=nextSpot();say(S.esc?'Kamu sudah berhasil keluar! Jelajahi dunia sesukamu.':n===8?'Ayo ke pintu keluar di tengah taman!':`Selamat datang kembali! Ikuti panah ke Ruang ${n+1}.`)},500);
+}
+</script>
+</body>
+</html>
