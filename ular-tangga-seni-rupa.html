@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ular Tangga Seni Rupa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ceria dan jelas untuk anak kelas 6; kalimat pendek, aturan sekali baca
+   IDEA: papan ular tangga yang dicat seperti roda warna pelajaran seni rupa
+   PICTURE: papan 10x10 besar berpetak warna primer-sekunder, tangga kayu, ular krayon, bidak bulat
+   COLOUR and TYPE: dasar biru primer, kartu kertas putih, aksen kuning dan merah; Baloo 2 + Nunito
+   LAYOUT: judul kecil, papan sebagai gambar utama, panel dadu di kanan; di HP papan, panel, lalu aturan */
+:root{color-scheme:light;--bg:#2350c8;--paper:#fff;--ink:#1a1f36;--soft:#5a6386;--line:#e3e6f0;--ok:#1f9d55;--bad:#d62839;--yel:#ffd23f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1a3d;--paper:#17244a;--ink:#eef1fb;--soft:#a9b3d6;--line:#2c3a6a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1a3d;--paper:#17244a;--ink:#eef1fb;--soft:#a9b3d6;--line:#2c3a6a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.top{max-width:1180px;margin:0 auto;padding:18px max(4vw,14px) 4px;color:#fff;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
+.top h1{font:800 clamp(28px,4.2vw,42px)/1.05 'Baloo 2',system-ui,sans-serif;margin:0;text-wrap:balance}
+.top p{margin:0;font-weight:800;opacity:.85}
+.wrap{max-width:1180px;margin:0 auto;padding:12px max(4vw,14px) 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);grid-template-areas:"board panel" "legend panel";gap:20px 26px;align-items:start}
+.boardbox{grid-area:board;display:flex;justify-content:center}
+.board{position:relative;width:100%;max-width:max(300px,min(700px,calc(100vh - 120px)));max-width:max(300px,min(700px,calc(100svh - 120px)));aspect-ratio:1;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 6px var(--paper),0 16px 34px rgba(0,0,0,.32);container-type:inline-size}
+.cells{position:absolute;inset:0;display:grid;grid-template:repeat(10,1fr)/repeat(10,1fr)}
+.cell{position:relative;background:var(--cc);box-shadow:inset 0 0 0 .5px rgba(26,31,54,.12)}
+.cell b{position:absolute;left:7%;top:5%;font:800 12px/1 'Baloo 2',system-ui,sans-serif;font-size:clamp(10px,2.3cqw,16px);color:rgba(26,31,54,.72)}
+.cell.fin{background:var(--yel)}.cell.fin b{color:#1a1f36}
+#art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#toks{position:absolute;inset:0;pointer-events:none}
+.tok{position:absolute;width:7%;height:7%;transform:translate(-50%,-50%);transition:left .17s ease,top .17s ease;z-index:2}
+.tok.slow{transition:left .9s ease-in-out,top .9s ease-in-out}
+.tok span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--c);color:var(--t);border:2px solid #fff;border-width:max(2px,.5cqw);font:800 12px/1 'Baloo 2',sans-serif;font-size:max(11px,3.3cqw);box-shadow:0 .5cqw 0 rgba(0,0,0,.35)}
+.tok.home span{opacity:.8;transform:scale(.8)}
+.tok.cur{z-index:3}.tok.cur span{box-shadow:0 0 0 max(3px,.7cqw) var(--yel),0 .5cqw 0 rgba(0,0,0,.35)}
+.tok span.hop{animation:hop .18s ease-out}
+@keyframes hop{50%{transform:translateY(-30%) scale(1.12)}}
+.legend{grid-area:legend;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;color:#fff;margin:0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:8px;font-weight:700}
+.legend svg{flex:none;width:34px;height:34px}
+.legend b{font:800 17px 'Baloo 2',sans-serif;margin-right:4px}
+.panel{grid-area:panel;background:var(--paper);border-radius:20px;padding:20px;box-shadow:0 10px 26px rgba(0,0,0,.25);position:sticky;top:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"board" "panel" "legend"}.panel{position:static}}
+.panel h2{font:800 26px/1.1 'Baloo 2',sans-serif;margin:0 0 6px}
+.lbl{font-weight:800;margin:14px 0 6px;display:block}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:800 19px 'Baloo 2',sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.nm{display:flex;align-items:center;gap:10px;margin-top:8px}
+.nm input{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 12px;font-size:16px;font-weight:700}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-weight:800;cursor:pointer}
+.chk input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:#2563eb}
+.chk small{display:block;color:var(--soft);font-weight:600;font-size:14px}
+.pdot{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);color:var(--t,#fff);display:inline-grid;place-items:center;font:800 16px/1 'Baloo 2',sans-serif;border:3px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pdot.sm{width:28px;height:28px;font-size:14px;border-width:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 20px;border-radius:14px;border:0;background:var(--yel);color:#1a1f36;font:800 19px/1 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 4px 0 #c99a00;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.wide{width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none;font-size:16px;min-height:44px;padding:8px 12px}
+.bank{margin-top:16px;border-top:2px solid var(--line);padding-top:12px}
+.bank summary{cursor:pointer;font-weight:800;min-height:32px}
+.bank ol{padding-left:24px;margin:8px 0 0;max-height:360px;overflow-y:auto;font-size:15px}
+.bank li{margin-bottom:8px;white-space:pre-line}
+.bank li b{display:block;color:var(--ok)}
+.dicerow{display:flex;align-items:center;gap:16px}
+.dice{flex:none;width:84px;height:84px;border-radius:18px;background:#fff;border:3px solid #1a1f36;box-shadow:0 5px 0 #1a1f36;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;cursor:pointer}
+.dice i{width:15px;height:15px;border-radius:50%;place-self:center}
+.dice i.on{background:#1a1f36}
+.dice.rolling{animation:shake .13s linear infinite}
+.dice:disabled{cursor:default}
+@keyframes shake{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.status{flex:1}
+.who{display:flex;align-items:center;gap:8px;font:800 22px/1.15 'Baloo 2',sans-serif}
+.status p{margin:4px 0 0;color:var(--soft);font-weight:700}
+#roll{margin-top:18px}
+.plist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:2px solid var(--line)}
+.plist li.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper))}
+.pn{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm{font-size:14px;color:var(--soft);text-align:right;line-height:1.35;white-space:nowrap;font-weight:700}
+.okc{color:var(--ok)}
+.loghd{font:800 17px 'Baloo 2',sans-serif;margin:16px 0 2px}
+.log{list-style:none;margin:0;padding:0;font-size:15px;color:var(--soft)}
+.log li{padding:5px 0;border-bottom:1px solid var(--line)}
+.log li:first-child{color:var(--ink);font-weight:800}
+.foot{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.foot .btn{flex:1 1 130px}
+.modal{position:fixed;inset:0;z-index:10;display:flex;padding:16px;overflow-y:auto;background:rgba(8,14,36,.66)}
+.modal[hidden]{display:none}
+.card{margin:auto;width:min(580px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:22px clamp(16px,4vw,28px) 24px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.tag{display:inline-block;font:800 14px/1 'Baloo 2',sans-serif;padding:7px 12px 5px;border-radius:99px;background:var(--tc);color:#fff}
+.card h2{font:800 clamp(26px,4vw,32px)/1.1 'Baloo 2',sans-serif;margin:10px 0 2px;text-wrap:balance}
+.card h3{font:800 19px 'Baloo 2',sans-serif;margin:16px 0 4px}
+.sub{color:var(--soft);margin:0 0 8px;font-weight:700}
+.fig{margin:8px 0 0;color:var(--ink)}
+.fig svg{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}
+.q{font-size:19px;line-height:1.4;font-weight:800;white-space:pre-line;margin:12px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:54px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;line-height:1.35;cursor:pointer}
+.opt .k{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--line);font:800 16px/1 'Baloo 2',sans-serif}
+.opt:hover:not(:disabled){border-color:#2563eb}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--paper))}.opt.right .k{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper))}.opt.wrong .k{background:var(--bad);color:#fff}
+.fb{margin:14px 0 14px;padding:12px 14px;border-radius:14px}
+.fb p{margin:0}.fb .ex{margin-top:6px;color:var(--soft);font-weight:600}
+.fb.good{background:color-mix(in srgb,var(--ok) 13%,var(--paper))}
+.fb.nope{background:color-mix(in srgb,var(--bad) 11%,var(--paper))}
+.res{width:100%;border-collapse:collapse;margin:10px 0 2px}
+.res th,.res td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.res .n{text-align:right;font-variant-numeric:tabular-nums;width:70px}
+.res td:first-child{display:flex;align-items:center;gap:8px;font-weight:800}
+.miss{padding-left:22px;margin:4px 0 0;max-height:260px;overflow-y:auto}
+.miss li{margin-bottom:10px}.miss b{white-space:pre-line;display:block}.miss .ans{color:var(--ok);font-weight:800}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.row .btn{flex:1 1 150px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Ular Tangga Seni Rupa</h1><p>Latihan AAS kelas 6 · <span id="qn"></span> soal dari kisi-kisi</p></header>
+<main class="wrap">
+  <div class="boardbox"><div class="board" role="img" aria-label="Papan ular tangga kotak 1 sampai 100"><div class="cells" id="cells"></div><svg id="art" viewBox="0 0 100 100" aria-hidden="true"></svg><div id="toks"></div></div></div>
+  <aside class="panel">
+    <section id="setup">
+      <h2>Siapkan permainan</h2>
+      <span class="lbl" id="segl">Jumlah pemain</span>
+      <div class="seg" id="seg" role="group" aria-labelledby="segl"></div>
+      <span class="lbl">Nama pemain</span>
+      <div id="names"></div>
+      <label class="chk"><input type="checkbox" id="exact"><span>Harus pas di kotak 100<small>Kalau angka dadu lebih, bidak memantul mundur. Permainan jadi lebih lama.</small></span></label>
+      <button type="button" class="btn wide" id="start">Mulai main</button>
+      <details class="bank"><summary>Lihat semua soal dan kunci jawaban</summary><ol id="bank"></ol></details>
+    </section>
+    <section id="play" hidden>
+      <div class="dicerow"><button type="button" class="dice" id="dice"></button><div class="status" aria-live="polite"><div class="who" id="who"></div><p id="hint"></p></div></div>
+      <button type="button" class="btn wide" id="roll">Lempar dadu</button>
+      <ul class="plist" id="plist"></ul>
+      <p class="loghd">Riwayat</p>
+      <ul class="log" id="log"></ul>
+      <div class="foot"><button type="button" class="btn ghost" id="snd" aria-pressed="true">Suara: nyala</button><button type="button" class="btn ghost" id="reset">Ulang / ganti pemain</button></div>
+    </section>
+  </aside>
+  <ul class="legend">
+    <li><svg viewBox="0 0 34 34" aria-hidden="true"><g stroke="#ffd9a8" stroke-width="3" stroke-linecap="round"><line x1="10" y1="3" x2="10" y2="31"/><line x1="24" y1="3" x2="24" y2="31"/><line x1="10" y1="10" x2="24" y2="10"/><line x1="10" y1="17" x2="24" y2="17"/><line x1="10" y1="24" x2="24" y2="24"/></g></svg><span><b>Tangga</b>benar naik, salah tetap</span></li>
+    <li><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M7 7C22 6 27 13 17 17S8 28 29 29" fill="none" stroke="#ff8fa3" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="7" r="5" fill="#ff8fa3"/></svg><span><b>Ular</b>benar selamat, salah turun</span></li>
+    <li><svg viewBox="0 0 34 34" aria-hidden="true"><polygon points="17,2 21.2,12 32,12.6 23.6,19.4 26.4,30 17,24 7.6,30 10.4,19.4 2,12.6 12.8,12" fill="#ffd23f"/></svg><span><b>Bintang</b>benar boleh lempar lagi</span></li>
+  </ul>
+</main>
+<div class="modal" id="modal" hidden><div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="mt"></div></div>
+<script>
+{
+const LAD={5:36,9:27,10:30,42:61,54:95,62:83,80:99};
+const SNK={24:2,29:6,39:20,53:34,65:46,85:64,91:49,93:73};
+const STAR=new Set([12,17,33,38,45,58,68,87,97]);
+const PC=[{c:'#e63946',t:'#fff'},{c:'#2563eb',t:'#fff'},{c:'#f4b400',t:'#1a1f36'},{c:'#8b5cf6',t:'#fff'}];
+const TINT=['#ffd9d4','#ffe3c4','#fff2b3','#d9f0cc','#d2e4ff','#e7d9ff'];
+const SCOL=['#7c3aed','#e8590c','#c2185b','#15803d','#1d4ed8','#b45309','#9333ea','#dc2626','#0e7490','#be185d'];
+/* Bank soal: jawaban benar selalu di posisi pertama (o[0]); urutan pilihan diacak saat tampil. */
+const Q=[
+{q:'Unsur-unsur dasar seni rupa adalah ...',o:['garis, bidang, bentuk, tekstur','kertas, pensil, cat, kuas','kolase, poster, diorama','sketsa, merakit, finishing'],e:'Unsur dasar seni rupa: garis, bidang, bentuk, dan tekstur (ditambah warna).'},
+{q:'Goresan memanjang yang menghubungkan dua titik disebut ...',o:['garis','bidang','bentuk','tekstur'],e:'Garis adalah goresan memanjang yang menghubungkan dua titik.'},
+{q:'Selain menghubungkan dua titik, garis juga bisa menjadi ... suatu benda dan ruang.',o:['batas tepi','isi atau volume','warna pokok','permukaan kasar'],e:'Garis dapat menjadi batas tepi suatu benda dan ruang.'},
+{q:'Pertemuan beberapa garis yang ujung dan pangkalnya saling menutup disebut ...',o:['bidang','garis','bentuk','tekstur'],e:'Bidang terbentuk dari garis-garis yang ujung dan pangkalnya saling menutup.'},
+{q:'Lingkaran yang digambar di atas kertas termasuk unsur seni rupa ...',o:['bidang','bentuk','tekstur','titik'],e:'Lingkaran di kertas datar adalah bidang karena garisnya saling menutup. Kalau bulat 3D seperti bola, itu bentuk.'},
+{q:'Wujud bangun 3 dimensi yang memiliki panjang, lebar, dan tinggi sehingga mempunyai isi (volume) disebut ...',o:['bentuk','bidang','garis','tekstur'],e:'Bentuk adalah wujud 3D yang punya panjang, lebar, tinggi/ketebalan, dan volume.'},
+{q:'Benda berikut yang termasuk unsur "bentuk" (3 dimensi) adalah ...',o:['bola sepak','gambar segitiga di buku','garis lurus di papan tulis','lingkaran di kertas'],e:'Bola sepak punya panjang, lebar, tinggi, dan isi, jadi termasuk bentuk 3D.'},
+{q:'Nilai atau sifat permukaan suatu benda yang dapat dirasakan kasar atau halusnya disebut ...',o:['tekstur','bidang','bentuk','garis'],e:'Tekstur adalah sifat permukaan benda: kasar atau halus.'},
+{q:'Tekstur suatu benda dapat dirasakan dengan indra ...',o:['peraba dan penglihatan','pendengaran dan penciuman','pengecap saja','penciuman saja'],e:'Kasar-halusnya permukaan bisa dirasakan dengan diraba atau dilihat.'},
+{q:'Permukaan kulit pohon dan amplas (kertas gosok) memiliki tekstur ...',o:['kasar','halus','licin','lembut'],e:'Kulit pohon dan amplas terasa kasar saat diraba.'},
+{q:'Warna primer (warna pokok) terdiri dari ...',o:['merah, kuning, biru','merah, hijau, ungu','oranye, hijau, ungu','hitam, putih, abu-abu'],e:'Warna primer: merah, kuning, dan biru.'},
+{q:'Warna sekunder adalah hasil pencampuran ...',o:['dua warna primer dengan takaran seimbang','satu warna primer dengan satu warna sekunder','warna hitam dan putih','tiga warna sekunder sekaligus'],e:'Warna sekunder = campuran dua warna primer dengan takaran seimbang.'},
+{q:'Merah dicampur kuning menghasilkan warna ...',o:['oranye','hijau','ungu','cokelat'],e:'Merah + kuning = oranye.',fig:{mix:['#e63946','#ffd23f']}},
+{q:'Biru dicampur kuning menghasilkan warna ...',o:['hijau','oranye','ungu','merah muda'],e:'Biru + kuning = hijau.',fig:{mix:['#2563eb','#ffd23f']}},
+{q:'Merah dicampur biru menghasilkan warna ...',o:['ungu','hijau','oranye','kuning'],e:'Merah + biru = ungu.',fig:{mix:['#e63946','#2563eb']}},
+{q:'Dina ingin membuat warna hijau untuk mewarnai daun. Warna yang harus ia campur adalah ...',o:['biru dan kuning','merah dan kuning','merah dan biru','kuning dan putih'],e:'Hijau didapat dari biru + kuning.'},
+{q:'Di antara warna berikut, yang termasuk warna sekunder adalah ...',o:['ungu','merah','kuning','biru'],e:'Ungu adalah warna sekunder (merah + biru). Merah, kuning, biru adalah warna primer.'},
+{q:'Di antara warna berikut, yang BUKAN warna primer adalah ...',o:['oranye','merah','kuning','biru'],e:'Oranye adalah warna sekunder (merah + kuning).'},
+{q:'Warna tersier adalah hasil pencampuran ...',o:['satu warna primer dengan satu warna sekunder','dua warna primer dengan takaran seimbang','tiga warna primer sama banyak','warna putih dengan warna hitam'],e:'Warna tersier = satu warna primer + satu warna sekunder.'},
+{q:'Kuning (warna primer) dicampur hijau (warna sekunder) menghasilkan warna golongan ...',o:['tersier','primer','sekunder','pokok'],e:'Warna primer + warna sekunder menghasilkan warna tersier.',fig:{mix:['#ffd23f','#2e9e4f']}},
+{q:'Keseimbangan simetris artinya ...',o:['objek di sisi kiri dan kanan persis sama','objek di sisi kiri dan kanan berbeda','hanya ada satu objek di tengah','semua objek diberi warna sama'],e:'Simetris: objek di sisi kiri dan kanan persis sama.'},
+{q:'Keseimbangan asimetris artinya ...',o:['objek di sisi kiri dan kanan berbeda','objek di sisi kiri dan kanan persis sama','gambar tidak memakai warna','gambar hanya berisi garis'],e:'Asimetris: objek di sisi kiri dan kanan berbeda.'},
+{q:'Perhatikan gambar kupu-kupu. Sayap kiri dan kanannya persis sama. Gambar ini menunjukkan keseimbangan ...',o:['simetris','asimetris','penekanan','tekstur'],e:'Kiri dan kanan persis sama = keseimbangan simetris.',fig:'sym'},
+{q:'Perhatikan gambar: pohon besar di kiri dan dua rumah kecil di kanan. Gambar ini menunjukkan keseimbangan ...',o:['asimetris','simetris','penekanan','kolase'],e:'Objek di kiri dan kanan berbeda = keseimbangan asimetris.',fig:'asym'},
+{q:'Prinsip penekanan dalam desain dapat dibuat dengan cara ...',o:['memakai warna sangat kontras atau membuat objek utama lebih besar','membuat semua objek sama besar dan sama warna','memakai satu warna pucat saja','menyembunyikan objek utama di pojok'],e:'Penekanan: warna sangat kontras, atau objek/tulisan utama dibuat lebih besar dari objek pendukung.'},
+{q:'Perhatikan gambar. Satu lingkaran merah dibuat paling besar di antara lingkaran abu-abu kecil. Prinsip desain yang digunakan adalah ...',o:['penekanan','keseimbangan simetris','keseimbangan asimetris','tekstur'],e:'Objek utama dibuat lebih besar dengan warna kontras = penekanan.',fig:'emph'},
+{q:'Pada sebuah poster, judul "AYO HEMAT AIR" dibuat paling besar dan berwarna mencolok. Prinsip desain yang digunakan adalah ...',o:['penekanan','keseimbangan simetris','keseimbangan asimetris','tekstur'],e:'Tulisan utama dibuat lebih besar dan mencolok = penekanan.'},
+{q:'Karya seni rupa berikut yang termasuk karya 3 dimensi (3D) adalah ...',o:['diorama','poster','kolase','sketsa'],e:'Diorama adalah karya 3D berupa miniatur.'},
+{q:'Kolase dan poster termasuk karya seni rupa ...',o:['2 dimensi','3 dimensi','patung','miniatur'],e:'Kolase dan poster adalah karya 2D karena dibuat pada bidang datar.'},
+{q:'Kolase dibuat dengan cara ...',o:['menempelkan berbagai potongan bahan pada permukaan bidang datar','memahat kayu menjadi patung','membuat miniatur pemandangan','menulis slogan saja'],e:'Kolase: menempelkan potongan bahan alam atau bahan bekas pada bidang datar.'},
+{q:'Bahan yang cocok untuk membuat kolase adalah ...',o:['potongan kertas, daun kering, kain perca','semen, pasir, batu bata','air, minyak, sabun','paku, kawat, kaca'],e:'Kolase memakai bahan alam atau bekas seperti kertas, daun kering, dan kain perca.'},
+{q:'Poster adalah media publikasi yang memadukan ...',o:['gambar dan slogan (kalimat ajakan)','kain perca dan daun kering','miniatur dan plastisin','garis dan tekstur saja'],e:'Poster = gambar + slogan (kalimat ajakan).'},
+{q:'Slogan yang tepat untuk poster kebersihan adalah ...',o:['"Ayo buang sampah pada tempatnya!"','"Kemarin aku pergi ke pasar."','"Tempat sampah itu warnanya biru."','"Sampah ada di mana-mana."'],e:'Slogan poster berupa kalimat ajakan, misalnya diawali kata "Ayo".'},
+{q:'Diorama adalah ...',o:['sajian pemandangan atau adegan kehidupan nyata dalam bentuk miniatur','tempelan potongan kertas di bidang datar','gambar dengan slogan ajakan','goresan yang menghubungkan dua titik'],e:'Diorama: pemandangan atau adegan kehidupan nyata dalam bentuk miniatur (3D).'},
+{q:'Diorama termasuk karya 3 dimensi karena ...',o:['memiliki panjang, lebar, dan tinggi (volume)','hanya bisa dilihat dari depan','dibuat di atas kertas datar','tidak memakai warna'],e:'Karya 3D punya panjang, lebar, dan tinggi sehingga punya isi/volume.'},
+{q:'Sumber ide untuk berkarya seni dapat berasal dari ...',o:['keindahan alam, pengalaman pribadi, dan pengamatan benda di sekitar','hanya dari buku pelajaran','hanya dari meniru karya teman','hanya dari televisi'],e:'Ide bisa datang dari alam sekitar, pengalaman pribadi, atau mengamati benda kecil dan barang bekas.'},
+{q:'Langkah pertama dalam membuat diorama adalah ...',o:['menentukan tema dan ide cerita','finishing','merakit dan menata objek','mengecat detail'],e:'Membuat diorama diawali dengan menentukan tema dan ide cerita.'},
+{q:'Setelah menentukan tema dan ide cerita, langkah berikutnya membuat diorama adalah ...',o:['membuat sketsa','finishing','merakit objek utama','merapikan bekas lem'],e:'Urutannya: tema, sketsa, alat dan bahan, merakit, finishing.'},
+{q:'Gambar rancangan awal berupa garis tipis untuk mengatur tata letak disebut ...',o:['sketsa','kolase','finishing','tekstur'],e:'Sketsa adalah gambar rancangan awal dengan garis tipis untuk tata letak.'},
+{q:'Urutan membuat diorama yang benar adalah ...\n(1) menyiapkan alat dan bahan\n(2) menentukan tema dan ide cerita\n(3) finishing\n(4) membuat sketsa\n(5) merakit dan menata objek',o:['2 – 4 – 1 – 5 – 3','1 – 2 – 3 – 4 – 5','4 – 2 – 1 – 3 – 5','2 – 1 – 4 – 3 – 5'],e:'Tema (2), sketsa (4), alat dan bahan (1), merakit (5), finishing (3).'},
+{q:'Bahan ramah lingkungan yang diutamakan untuk membuat diorama adalah ...',o:['kardus bekas, ranting kering, daun kering, plastisin','plastik baru yang masih dibungkus','pecahan kaca dan paku','kertas emas yang mahal'],e:'Utamakan bahan daur ulang: kardus bekas, ranting, daun kering, plastisin atau tanah liat.'},
+{q:'Memperindah detail, mengecat, merapikan bekas lem, dan memastikan objek menempel kokoh termasuk tahap ...',o:['finishing','membuat sketsa','menentukan tema','menyiapkan alat dan bahan'],e:'Itu tahap finishing (penyelesaian akhir).'},
+{q:'Manfaat menggunakan barang bekas bagi lingkungan adalah ...',o:['mengurangi tumpukan sampah dan menjaga kebersihan alam','menambah jumlah sampah di sekitar','membuat lingkungan lebih kotor','menghabiskan uang untuk membeli bahan'],e:'Memakai barang bekas mengurangi limbah dan menjaga alam tetap bersih.'},
+{q:'Manfaat menggunakan barang bekas bagi kreativitas adalah ...',o:['melatih imajinasi mengubah barang tak terpakai menjadi karya yang indah dan berguna','membuat kita malas berkarya','membuat karya cepat rusak','tidak perlu berpikir saat berkarya'],e:'Barang bekas melatih imajinasi: yang tidak terpakai diubah jadi karya bernilai guna dan indah.'},
+{q:'Mengolah kardus bekas menjadi diorama adalah contoh kegiatan ...',o:['reduce dan recycle','membakar sampah','menimbun sampah','membuang sampah ke sungai'],e:'Memakai ulang dan mengolah barang bekas termasuk reduce dan recycle.'},
+{q:'Sikap yang tepat saat mengulas karya teman adalah ...',o:['mengamati unsur dan prinsip seninya, menghargai, lalu memberi saran yang santun','mengejek karya yang kurang bagus','diam saja dan tidak peduli','membandingkan dengan karya sendiri supaya teman malu'],e:'Ulasan yang baik: amati unsur/prinsip seni, hargai kreasi teman, beri saran santun.'},
+{q:'Kalimat ulasan karya teman yang paling tepat adalah ...',o:['"Garis lengkung ombaknya indah. Mungkin langitnya bisa diberi warna lebih cerah."','"Gambarmu jelek sekali."','"Punyaku jauh lebih bagus."','"Biasa saja."'],e:'Ulasan yang baik memakai kosakata seni rupa dan memberi saran dengan santun.'},
+{q:'Kata-kata "garis lengkung", "warna sekunder", dan "keseimbangan asimetris" adalah contoh ...',o:['kosakata khusus seni rupa','bahan bekas','langkah membuat diorama','jenis-jenis poster'],e:'Itu kosakata khusus seni rupa yang dipakai saat mengulas karya.'},
+{q:'Agar berkarya secara kelompok berjalan lancar, diperlukan ...',o:['pembagian tugas yang adil, komunikasi, dan tanggung jawab','satu orang mengerjakan semuanya','setiap anggota bekerja tanpa berbicara','anggota boleh tidak ikut bekerja'],e:'Kerja kelompok butuh pembagian tugas yang adil, komunikasi, dan tanggung jawab.'}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ini=s=>(String(s).trim()[0]||'?').toUpperCase();
+const fx=v=>v.toFixed(2);
+function xy(n){const r=Math.floor((n-1)/10),i=(n-1)%10,c=r%2?9-i:i;return{x:c*10+5,y:(9-r)*10+5}}
+
+/* ---------- papan ---------- */
+let cells='';
+for(let row=0;row<10;row++)for(let col=0;col<10;col++){const r=9-row,n=r*10+(r%2?9-col:col)+1;cells+=`<div class="cell${n===100?' fin':''}" style="--cc:${TINT[(col+row)%6]}"><b>${n}</b></div>`}
+$('cells').innerHTML=cells;
+function ladder(a,b){
+  const A=xy(a),B=xy(b),dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,px=-uy*2.1,py=ux*2.1;
+  const s={x:A.x-ux*1.2,y:A.y-uy*1.2},e={x:B.x+ux*1.2,y:B.y+uy*1.2};
+  let rails='',rungs='';
+  for(const k of [1,-1])rails+=`<line x1="${fx(s.x+px*k)}" y1="${fx(s.y+py*k)}" x2="${fx(e.x+px*k)}" y2="${fx(e.y+py*k)}"/>`;
+  const nr=Math.max(2,Math.round(L/4));
+  for(let i=1;i<nr;i++){const t=i/nr,cx=s.x+(e.x-s.x)*t,cy=s.y+(e.y-s.y)*t;rungs+=`<line x1="${fx(cx+px)}" y1="${fx(cy+py)}" x2="${fx(cx-px)}" y2="${fx(cy-py)}"/>`}
+  return `<g stroke-linecap="round"><g stroke="rgba(20,24,45,.25)" stroke-width="1.9" transform="translate(.5 .7)">${rails}${rungs}</g><g stroke="#a86d35" stroke-width="1">${rungs}</g><g stroke="#6b4220" stroke-width="1.3">${rails}</g></g>`;
+}
+function snake(h,t,col){
+  const H=xy(h),T=xy(t),dx=T.x-H.x,dy=T.y-H.y,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,w=Math.max(1,Math.round(L/11)),pts=[];
+  for(let i=0;i<=60;i++){const k=i/60,amp=2.4*Math.sin(k*Math.PI*w);pts.push([H.x+dx*k+nx*amp,H.y+dy*k+ny*amp])}
+  const d='M'+pts.map(p=>fx(p[0])+' '+fx(p[1])).join(' L');
+  const ang=Math.atan2(H.y-pts[4][1],H.x-pts[4][0])*180/Math.PI;
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="rgba(20,24,45,.45)" stroke-width="4.3"/><path d="${d}" stroke="${col}" stroke-width="3.2"/><path d="${d}" stroke="rgba(255,255,255,.6)" stroke-width="1" stroke-dasharray="1.2 2.6"/></g><g transform="translate(${fx(H.x)} ${fx(H.y)}) rotate(${fx(ang)})"><path d="M2.8 0L5.2-1M2.8 0L5.2 1" stroke="#e63946" stroke-width=".5" fill="none"/><ellipse rx="3.3" ry="2.6" fill="${col}" stroke="rgba(20,24,45,.6)" stroke-width=".5"/><circle cx="1" cy="-1.15" r=".85" fill="#fff"/><circle cx="1" cy="1.15" r=".85" fill="#fff"/><circle cx="1.3" cy="-1.15" r=".4" fill="#111"/><circle cx="1.3" cy="1.15" r=".4" fill="#111"/></g>`;
+}
+function star(n){const{x,y}=xy(n),p=[];for(let i=0;i<10;i++){const r=i%2?1.5:3.5,a=-Math.PI/2+i*Math.PI/5;p.push(fx(x+r*Math.cos(a))+','+fx(y+.4+r*Math.sin(a)))}return `<polygon points="${p.join(' ')}" fill="#ffd23f" stroke="#b7791f" stroke-width=".5" stroke-linejoin="round"/>`}
+$('art').innerHTML=[...STAR].map(star).join('')+Object.entries(LAD).map(([a,b])=>ladder(+a,b)).join('')+Object.entries(SNK).map(([h,t],i)=>snake(+h,t,SCOL[i%SCOL.length])).join('');
+
+/* ---------- gambar soal ---------- */
+function fig(f){
+  if(f.mix){const[a,b]=f.mix;return `<svg viewBox="0 0 270 80" role="img" aria-label="Campuran dua warna"><circle cx="36" cy="40" r="28" fill="${a}" stroke="rgba(0,0,0,.2)" stroke-width="2"/><text x="86" y="53" text-anchor="middle" font-size="38" font-weight="800" fill="currentColor">+</text><circle cx="136" cy="40" r="28" fill="${b}" stroke="rgba(0,0,0,.2)" stroke-width="2"/><text x="185" y="53" text-anchor="middle" font-size="38" font-weight="800" fill="currentColor">=</text><circle cx="234" cy="40" r="27" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5"/><text x="234" y="52" text-anchor="middle" font-size="32" font-weight="800" fill="currentColor">?</text></svg>`}
+  const axis='<line x1="120" y1="4" x2="120" y2="104" stroke="currentColor" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 5"/>';
+  if(f==='sym')return `<svg viewBox="0 0 240 120" role="img" aria-label="Kupu-kupu dengan sayap kiri dan kanan sama">${axis}<ellipse cx="84" cy="46" rx="34" ry="26" fill="#8b5cf6"/><ellipse cx="156" cy="46" rx="34" ry="26" fill="#8b5cf6"/><ellipse cx="92" cy="86" rx="24" ry="18" fill="#f59e0b"/><ellipse cx="148" cy="86" rx="24" ry="18" fill="#f59e0b"/><circle cx="82" cy="46" r="9" fill="#fff"/><circle cx="158" cy="46" r="9" fill="#fff"/><rect x="114" y="26" width="12" height="76" rx="6" fill="#3b2a1a"/><path d="M117 28L104 10M123 28L136 10" stroke="#3b2a1a" stroke-width="3" stroke-linecap="round"/></svg>`;
+  if(f==='asym')return `<svg viewBox="0 0 240 120" role="img" aria-label="Pohon besar di kiri, dua rumah kecil di kanan"><rect x="0" y="104" width="240" height="16" fill="#86c96b"/>${axis}<rect x="52" y="60" width="16" height="46" fill="#8b5a2b"/><circle cx="60" cy="46" r="38" fill="#2e9e4f"/><rect x="144" y="80" width="30" height="26" fill="#f59e0b"/><polygon points="140,80 159,62 178,80" fill="#e63946"/><rect x="190" y="84" width="26" height="22" fill="#60a5fa"/><polygon points="186,84 203,68 220,84" fill="#e63946"/></svg>`;
+  if(f==='emph')return `<svg viewBox="0 0 240 120" role="img" aria-label="Satu lingkaran merah besar di antara lingkaran abu-abu kecil">${[[30,28],[70,98],[204,26],[212,92],[28,92],[180,62],[56,58]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="#b8bfd3"/>`).join('')}<circle cx="124" cy="60" r="40" fill="#e63946"/></svg>`;
+  return '';
+}
+
+/* ---------- suara ---------- */
+let ac=null,muted=false;
+function tone(f,d,type,when,vol,to){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const sfx={tick:()=>tone(480+Math.random()*240,.05,'square',0,.035),step:()=>tone(720,.07,'triangle',0,.08),ok:()=>{tone(660,.14);tone(990,.22,'sine',.12)},bad:()=>tone(260,.4,'sawtooth',0,.05,150),up:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',i*.1)),down:()=>tone(760,.85,'triangle',0,.12,130),win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.24,'triangle',i*.13,.12))};
+
+/* ---------- keadaan ---------- */
+let players=[],turn=0,started=false,over=false,busy=false,deck=[],missed=new Set(),logs=[],count=2,exact=false,keyH=null;
+let names=['Pemain 1','Pemain 2','Pemain 3','Pemain 4'];
+try{const s=JSON.parse(localStorage.getItem('ut-seni-names')||'null');if(Array.isArray(s)&&s.length===4)names=s.map(String);const c=+localStorage.getItem('ut-seni-count');if(c>=1&&c<=4)count=c}catch(e){}
+const save=()=>{try{localStorage.setItem('ut-seni-names',JSON.stringify(names));localStorage.setItem('ut-seni-count',String(count))}catch(e){}};
+const modal=$('modal'),card=$('card');
+const openModal=()=>{modal.hidden=false;document.body.style.overflow='hidden'};
+const closeModal=()=>{modal.hidden=true;document.body.style.overflow=''};
+
+/* ---------- persiapan ---------- */
+function renderSetup(){
+  $('seg').innerHTML=[1,2,3,4].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===count}">${n}</button>`).join('');
+  $('names').innerHTML=names.slice(0,count).map((nm,i)=>`<label class="nm"><span class="pdot" style="--c:${PC[i].c};--t:${PC[i].t}">${i+1}</span><input id="nm${i}" data-i="${i}" value="${esc(nm)}" maxlength="14" autocomplete="off" aria-label="Nama pemain ${i+1}"></label>`).join('');
+}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;count=+b.dataset.n;save();renderSetup()});
+$('names').addEventListener('input',e=>{const i=+e.target.dataset.i;if(i>=0){names[i]=e.target.value;save()}});
+$('bank').innerHTML=Q.map(q=>`<li>${esc(q.q)}<b>${esc(q.o[0])}</b></li>`).join('');
+$('qn').textContent=Q.length;
+
+function start(){
+  exact=$('exact').checked;
+  players=names.slice(0,count).map((nm,i)=>({name:nm.trim()||`Pemain ${i+1}`,c:PC[i].c,t:PC[i].t,pos:0,ok:0,no:0,rolls:0}));
+  const labs=players.map(p=>ini(p.name)),uniq=new Set(labs).size===labs.length;players.forEach((p,i)=>p.lab=uniq?labs[i]:String(i+1));
+  $('setup').hidden=true;$('play').hidden=false;
+  resetGame();$('roll').focus();
+}
+function resetGame(){
+  players.forEach(p=>{p.pos=0;p.ok=0;p.no=0;p.rolls=0});
+  turn=0;started=true;over=false;busy=false;missed=new Set();logs=[];deck=[];
+  $('toks').innerHTML=players.map((p,i)=>`<div class="tok" id="tk${i}" style="--c:${p.c};--t:${p.t}"><span>${esc(p.lab)}</span></div>`).join('');
+  addLog('Semua bidak siap di kotak 1. Selamat bermain!');render();
+}
+function toSetup(){started=false;over=false;busy=false;$('toks').innerHTML='';$('play').hidden=true;$('setup').hidden=false;renderSetup()}
+$('start').addEventListener('click',start);
+
+/* ---------- tampilan permainan ---------- */
+const OFF=[[[0,0]],[[-1.9,-1.6],[1.9,1.6]],[[-2,-1.8],[2,-1.8],[0,2]],[[-2,-2],[2,-2],[-2,2],[2,2]]];
+function placeTokens(){
+  const at={};players.forEach((p,i)=>{const n=p.pos||1;(at[n]=at[n]||[]).push(i)});
+  players.forEach((p,i)=>{const n=p.pos||1,g=at[n],o=OFF[g.length-1][g.indexOf(i)],{x,y}=xy(n),el=$('tk'+i);if(!el)return;el.style.left=(x+o[0])+'%';el.style.top=(y+o[1])+'%';el.classList.toggle('home',!p.pos);el.classList.toggle('cur',i===turn&&!over)});
+}
+function renderPlayers(){
+  $('plist').innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?'on':''}" style="--c:${p.c}"><span class="pdot" style="--c:${p.c};--t:${p.t}">${esc(p.lab)}</span><span class="pn">${esc(p.name)}</span><span class="pm">${p.pos?'Kotak '+p.pos:'Belum jalan'}<br><span class="okc">${p.ok} benar</span> · ${p.no} salah</span></li>`).join('');
+}
+function renderStatus(){
+  const p=players[turn];if(!p)return;
+  $('who').innerHTML=`<span class="pdot sm" style="--c:${p.c};--t:${p.t}">${esc(p.lab)}</span><span>${players.length>1?'Giliran '+esc(p.name):esc(p.name)}</span>`;
+  $('hint').textContent=over?'Permainan selesai.':busy?'Bidak sedang berjalan…':players.length>1?'Ketuk dadu untuk melempar.':`Lemparan ke-${p.rolls+1}. Ketuk dadu.`;
+}
+function addLog(t){logs.unshift(t);logs=logs.slice(0,6);$('log').innerHTML=logs.map(l=>`<li>${esc(l)}</li>`).join('')}
+function render(){placeTokens();renderPlayers();renderStatus();$('roll').disabled=busy||over;$('dice').disabled=busy||over}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function face(v){$('dice').innerHTML=Array.from({length:9},(_,i)=>`<i class="${PIPS[v].includes(i)?'on':''}"></i>`).join('');$('dice').setAttribute('aria-label',`Dadu menunjukkan ${v}. Ketuk untuk melempar`)}
+face(5);
+async function rollDice(){
+  const d=$('dice');d.classList.add('rolling');
+  for(let i=0;i<(RM?2:9);i++){face(1+Math.floor(Math.random()*6));sfx.tick();await sleep(65)}
+  d.classList.remove('rolling');const v=1+Math.floor(Math.random()*6);face(v);return v;
+}
+function pathFor(from,v){const out=[];let p=from,dir=1;for(let i=0;i<v;i++){if(exact){if(p===100)dir=-1;p+=dir}else p=Math.min(100,p+1);out.push(p);if(!exact&&p===100)break}return out}
+function hop(i){const s=$('tk'+i)&&$('tk'+i).firstElementChild;if(!s)return;s.classList.remove('hop');void s.offsetWidth;s.classList.add('hop')}
+async function slide(i,to){const el=$('tk'+i);el.classList.add('slow');players[i].pos=to;placeTokens();await sleep(RM?60:950);el.classList.remove('slow')}
+
+async function roll(){
+  if(busy||over||!started)return;busy=true;render();
+  const p=players[turn],v=await rollDice();p.rolls++;
+  for(const n of pathFor(p.pos,v)){p.pos=n;placeTokens();hop(turn);sfx.step();await sleep(RM?60:220)}
+  addLog(`${p.name} dapat ${v}, sampai di kotak ${p.pos}.`);
+  let extra=false;const n=p.pos;
+  if(n!==100){
+    if(LAD[n]){if(await ask('ladder',n,LAD[n])){sfx.up();await slide(turn,LAD[n]);addLog(`${p.name} naik tangga ke kotak ${LAD[n]}.`)}else addLog(`${p.name} belum bisa naik tangga.`)}
+    else if(SNK[n]){if(await ask('snake',n,SNK[n]))addLog(`${p.name} lolos dari ular.`);else{sfx.down();await slide(turn,SNK[n]);addLog(`${p.name} turun lewat ular ke kotak ${SNK[n]}.`)}}
+    else if(STAR.has(n)){if(await ask('star',n)){extra=true;addLog(`${p.name} dapat lemparan tambahan.`)}}
+  }
+  busy=false;
+  if(p.pos===100){finish(p);return}
+  if(!extra)turn=(turn+1)%players.length;
+  render();$('roll').focus({preventScroll:true});
+}
+$('roll').addEventListener('click',roll);$('dice').addEventListener('click',roll);
+
+/* ---------- soal ---------- */
+function ask(kind,n,to){return new Promise(res=>{
+  const p=players[turn];if(!deck.length)deck=shuffle([...Q.keys()]);
+  const qi=deck.pop(),q=Q[qi],opts=shuffle(q.o.map((t,i)=>({t,ok:i===0})));
+  const K={ladder:{tag:'Tangga',tc:'#8a5a2b',h:`${p.name} di kaki tangga!`,s:`Jawab benar untuk naik ke kotak ${to}.`},snake:{tag:'Ular',tc:'#d62839',h:'Awas, ada ular!',s:`Jawab benar supaya ${p.name} tidak turun ke kotak ${to}.`},star:{tag:'Bintang',tc:'#b7791f',h:'Kotak bintang!',s:'Jawab benar untuk melempar dadu sekali lagi.'}}[kind];
+  card.innerHTML=`<span class="tag" style="--tc:${K.tc}">${K.tag} · kotak ${n}</span><h2 id="mt">${esc(K.h)}</h2><p class="sub">${esc(K.s)}</p>${q.fig?`<div class="fig">${fig(q.fig)}</div>`:''}<p class="q">${esc(q.q)}</p><div class="opts">${opts.map((o,i)=>`<button type="button" class="opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span>${esc(o.t)}</span></button>`).join('')}</div><div id="fb"></div>`;
+  openModal();
+  let answered=false,done=false,result=false;
+  const fin=()=>{if(done)return;done=true;keyH=null;closeModal();res(result)};
+  const choose=i=>{
+    if(answered)return;answered=true;result=opts[i].ok;
+    card.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(opts[j].ok)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
+    if(result){p.ok++;sfx.ok()}else{p.no++;missed.add(qi);sfx.bad()}
+    const out={ladder:result?`${p.name} naik tangga ke kotak ${to}.`:`${p.name} tidak naik, tetap di kotak ${n}.`,snake:result?`${p.name} selamat, tidak turun.`:`${p.name} turun ke kotak ${to}.`,star:result?`${p.name} boleh melempar dadu sekali lagi.`:'Tidak ada lemparan tambahan.'}[kind];
+    $('fb').innerHTML=`<div class="fb ${result?'good':'nope'}"><p><b>${result?'Benar!':'Belum tepat.'}</b> ${result?'':`Jawabannya: <b>${esc(q.o[0])}</b>. `}${esc(out)}</p><p class="ex">${esc(q.e)}</p></div><button type="button" class="btn wide" id="next">Lanjut</button>`;
+    renderPlayers();$('next').addEventListener('click',fin);$('next').focus();
+  };
+  card.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>choose(+b.dataset.i)));
+  keyH=e=>{const k=e.key.toLowerCase();if(k.length!==1||answered)return;const m='1234'.includes(k)?'1234'.indexOf(k):'abcd'.indexOf(k);if(m>=0){e.preventDefault();choose(m)}};
+  card.querySelector('.opt').focus();
+})}
+
+/* ---------- selesai ---------- */
+function finish(p){
+  over=true;render();sfx.win();
+  const solo=players.length===1;
+  const rows=players.map(x=>`<tr><td><span class="pdot sm" style="--c:${x.c};--t:${x.t}">${esc(x.lab)}</span>${esc(x.name)}</td><td class="n">${x.ok}</td><td class="n">${x.no}</td></tr>`).join('');
+  const miss=[...missed].map(i=>`<li><b>${esc(Q[i].q)}</b><span class="ans">Jawaban: ${esc(Q[i].o[0])}</span></li>`).join('');
+  card.innerHTML=`<span class="tag" style="--tc:#1f9d55">Finis · kotak 100</span><h2 id="mt">${solo?'Kamu sampai di kotak 100!':esc(p.name)+' menang!'}</h2><p class="sub">${solo?`Selesai dalam ${p.rolls} lemparan dadu.`:`${esc(p.name)} sampai di kotak 100 lebih dulu.`}</p><table class="res"><thead><tr><th>Pemain</th><th class="n">Benar</th><th class="n">Salah</th></tr></thead><tbody>${rows}</tbody></table>${miss?`<h3>Soal yang perlu diulang</h3><ol class="miss">${miss}</ol>`:'<p class="sub">Tidak ada soal yang salah. Hebat!</p>'}<div class="row"><button type="button" class="btn" id="again">Main lagi</button><button type="button" class="btn ghost" id="chg">Ganti pemain</button></div>`;
+  openModal();keyH=null;
+  $('again').addEventListener('click',()=>{closeModal();resetGame();$('roll').focus()});
+  $('chg').addEventListener('click',()=>{closeModal();toSetup()});
+  $('again').focus();
+}
+
+/* ---------- kontrol lain ---------- */
+$('snd').addEventListener('click',()=>{muted=!muted;$('snd').setAttribute('aria-pressed',String(!muted));$('snd').textContent=muted?'Suara: mati':'Suara: nyala'});
+let armT=null;
+$('reset').addEventListener('click',()=>{const b=$('reset');if(busy)return;if(!armT){b.textContent='Yakin? Ketuk lagi';armT=setTimeout(()=>{armT=null;b.textContent='Ulang / ganti pemain'},3000);return}clearTimeout(armT);armT=null;b.textContent='Ulang / ganti pemain';toSetup()});
+document.addEventListener('keydown',e=>{
+  if(!modal.hidden){if(keyH)keyH(e);return}
+  if((e.key===' '||e.key==='Enter')&&started&&!over&&!e.target.closest('button,input,summary,a,label')){e.preventDefault();roll()}
+});
+renderSetup();
+}
+</script>
+</body>
+</html>
