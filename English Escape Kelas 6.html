@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>English Escape: Kelas 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, chunky, like a kids' block-world game lobby
+   IDEA: a 3D escape-room island built from toy blocks; every room is a chapter of the English test grid
+   PICTURE: the live 3D world itself fills the screen; UI floats as chunky game panels
+   COLOUR and TYPE: sky blue world, room colours (green, aqua, orange, purple, gold), dark glass HUD; Fredoka
+   LAYOUT: full-screen canvas, HUD corners, centred pop-up cards that stack on phones */
+:root{color-scheme:light;--ink:#1b2130;--glass:rgba(16,22,36,.78);--y:#ffd43b;--g:#2fb344;--r:#f03e3e;--b:#1c7ed6;--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd1ff;color:var(--ink);font:16px/1.45 Fredoka,'Nunito','Segoe UI',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+svg{display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;will-change:transform;text-align:center;transition:opacity .2s}
+.lab.sign{background:var(--c,#e63b2e);color:#fff;padding:6px 16px 7px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.2)}
+.lab.sign b{display:block;font-size:18px;letter-spacing:.5px;line-height:1.1}.lab.sign span{display:block;font-size:13px;font-weight:500;opacity:.95}
+.lab.sign.gold{--c:#f59f00}.lab.sign.room b{font-size:20px}
+.lk{display:inline-block;margin-top:4px;font-style:normal;font-size:12px;background:rgba(0,0,0,.3);padding:1px 10px;border-radius:99px}.lk.open{background:#2fb344}
+.lab.item{background:rgba(255,255,255,.94);color:var(--ink);padding:2px 11px;border-radius:99px;font-size:13px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.lab.station{display:flex;align-items:center;gap:6px;background:var(--glass);color:#fff;padding:4px 12px 4px 4px;border-radius:99px;font-size:13px}
+.lab.station em{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:15px}
+.lab.station.done em{background:#2fb344}.lab.station.done b::after{content:' · selesai';color:#8ce99a}
+.lab.npc{background:var(--glass);color:#fff;padding:3px 12px;border-radius:10px;font-size:14px}
+.lab.npc em{position:absolute;left:50%;top:-30px;margin-left:-13px;width:26px;height:26px;border-radius:50%;background:var(--y);color:var(--ink);font-style:normal;font-weight:700;display:grid;place-items:center;animation:bob 1s ease-in-out infinite}
+.lab.npc.done em{display:none}.lab.npc.boss{background:#c92a2a}
+.lab.tip{background:var(--glass);color:#fff;padding:4px 12px;border-radius:10px;font-size:13px}.lab.tip b{display:block;color:var(--y)}.lab.tip span{font-size:12px}
+.lab.verb{background:#7048e8;color:#fff;padding:5px 14px;border-radius:12px;font-size:17px;box-shadow:0 4px 0 #4c2fb0}.lab.verb i{font-style:normal;opacity:.7}.lab.verb b{color:var(--y)}
+.lab.story{background:#fff;color:var(--ink);padding:5px 10px;border-radius:10px;font-size:12px;white-space:normal;width:150px;line-height:1.25;box-shadow:0 3px 0 rgba(0,0,0,.2)}.lab.story u{color:#7048e8;text-decoration-thickness:2px;font-weight:700}
+.lab.player{color:#fff;font-size:14px;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.5)}
+@keyframes bob{50%{transform:translateY(-5px)}}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud[hidden],#title[hidden],#modal[hidden]{display:none}
+.tl{position:absolute;left:calc(10px + var(--sa-l));top:calc(10px + var(--sa-t));display:flex;flex-wrap:wrap;gap:6px;max-width:min(52vw,420px)}
+.pill{display:flex;align-items:center;gap:6px;background:var(--glass);color:#fff;border-radius:12px;padding:5px 10px;font-weight:600;font-size:15px}
+.pill svg{width:20px;height:20px}.pill.me{background:#1c7ed6}
+.hearts svg{width:18px;height:18px}.hearts .off{opacity:.25}
+.keys{display:flex;gap:4px;background:var(--glass);border-radius:12px;padding:5px 8px}
+.keys i{width:22px;height:22px;border-radius:7px;border:2px dashed rgba(255,255,255,.35);display:grid;place-items:center}
+.keys i.got{border:0;background:var(--c);box-shadow:0 0 10px var(--c);animation:pop .5s}
+.keys i svg{width:15px;height:15px}
+.obj{position:absolute;left:50%;transform:translateX(-50%);top:calc(10px + var(--sa-t));background:#fff;color:var(--ink);border-radius:14px;padding:7px 14px 7px 10px;display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px;box-shadow:0 5px 0 rgba(0,0,0,.18);max-width:min(46vw,460px)}
+.obj svg{width:22px;height:22px;flex:none;color:#f08c00}
+.obj.flash{animation:pop .5s}
+.tr{position:absolute;right:calc(10px + var(--sa-r));top:calc(10px + var(--sa-t));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+#mini{width:150px;height:150px;border-radius:16px;background:rgba(16,22,36,.7);border:3px solid rgba(255,255,255,.85)}
+.ibtns{display:flex;gap:6px}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:var(--glass);color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.ib svg{width:22px;height:22px}.ib:active{transform:translateY(2px)}.ib.off{opacity:.5}
+#timer{position:absolute;right:calc(10px + var(--sa-r));top:calc(232px + var(--sa-t));background:var(--glass);color:#fff;font-weight:600;border-radius:10px;padding:3px 10px;font-size:14px}
+#prompt{position:absolute;left:50%;bottom:calc(120px + var(--sa-b));transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#fff;color:var(--ink);font-weight:600;padding:8px 16px 8px 8px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.2);animation:pop .3s}
+#prompt kbd{font:700 15px Fredoka,sans-serif;background:var(--ink);color:#fff;border-radius:8px;padding:3px 9px}
+#prompt.on{display:flex}
+.touch #prompt{display:none!important}
+#joy{position:absolute;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);display:none;transform:translate(-50%,-50%)}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#joyHint{position:absolute;left:calc(70px + var(--sa-l));bottom:calc(70px + var(--sa-b));width:110px;height:110px;margin:-55px;border-radius:50%;border:3px dashed rgba(255,255,255,.5);display:none;place-items:center;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 2px #000}
+.touch #joyHint{display:grid}
+.big{position:absolute;pointer-events:auto;border:0;border-radius:50%;color:#fff;font-weight:700;display:none;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.3);touch-action:none}
+.touch .big{display:grid}
+#bJump{right:calc(22px + var(--sa-r));bottom:calc(28px + var(--sa-b));width:84px;height:84px;background:rgba(28,126,214,.88);font-size:14px}
+#bAct{right:calc(22px + var(--sa-r));bottom:calc(128px + var(--sa-b));min-width:84px;height:62px;border-radius:18px;background:#f59f00;font-size:15px;padding:0 14px;display:none!important}
+.touch #bAct.on{display:grid!important;animation:pop .3s}
+#toasts{position:absolute;left:0;right:0;top:calc(64px + var(--sa-t));display:flex;flex-direction:column;align-items:center;gap:6px}
+.toast{background:var(--c,#2fb344);color:#fff;font-weight:600;padding:9px 18px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.2);animation:tin .4s cubic-bezier(.2,1.5,.4,1),tout .4s 2.8s forwards;max-width:90vw;text-align:center}
+@keyframes tin{from{transform:translateY(-30px) scale(.7);opacity:0}}@keyframes tout{to{transform:translateY(-20px);opacity:0}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.obj.flash{animation:pop2 .5s}@keyframes pop2{50%{transform:translateX(-50%) scale(1.1)}}
+/* title */
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:calc(16px + var(--sa-t)) 16px calc(16px + var(--sa-b)) calc(4vw + var(--sa-l));pointer-events:none}
+.tcard{pointer-events:auto;width:min(430px,100%);max-height:100%;overflow:auto;background:rgba(255,255,255,.96);border-radius:26px;padding:22px 22px 20px;box-shadow:0 10px 0 rgba(0,0,0,.15),0 20px 50px rgba(0,0,0,.25);animation:pop .5s}
+.logo{font-weight:700;font-size:42px;line-height:.95;letter-spacing:1px;color:#fff;margin:0 0 6px}
+.logo span{display:inline-block;background:#e63b2e;padding:2px 10px 6px;border-radius:12px;box-shadow:0 6px 0 #a61e15;transform:rotate(-3deg);margin:0 2px 8px 0}
+.logo span+span{background:#1c7ed6;box-shadow:0 6px 0 #124f8c;transform:rotate(2deg)}
+.sub{margin:4px 0 14px;font-weight:500;color:#495057}
+.field{margin:10px 0}.field label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.field input{width:100%;font:600 17px Fredoka,sans-serif;padding:11px 14px;border:3px solid #dee2e6;border-radius:14px;outline:none;-webkit-user-select:text;user-select:text}
+.field input:focus{border-color:#1c7ed6}
+.sw{display:flex;flex-wrap:wrap;gap:7px}
+.sw button{width:38px;height:38px;border-radius:11px;border:3px solid #fff;box-shadow:0 0 0 2px #ced4da;background:var(--c)}
+.sw button.on{box-shadow:0 0 0 3px #1c7ed6;transform:scale(1.08)}
+.sw.txt button{width:auto;padding:0 12px;background:#f1f3f5;font-weight:600;font-size:14px;color:var(--ink)}
+.sw.txt button.on{background:#d0ebff}
+.btn{border:0;border-radius:16px;padding:12px 20px;font-weight:700;font-size:17px;color:#fff;background:var(--bg,#1c7ed6);box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.btn.play{--bg:#2fb344;width:100%;font-size:22px;padding:14px;margin-top:12px;position:sticky;bottom:0;z-index:2;box-shadow:0 5px 0 rgba(0,0,0,.22),0 -12px 16px #fff}
+.btn.alt{--bg:#f1f3f5;color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1}
+.hint{font-size:13px;color:#868e96;margin-top:10px}
+.by{margin:0 0 4px;font-size:15px;font-weight:500;color:#495057}.by b{color:#e63b2e}
+.credit{margin:12px 0 0;padding-top:10px;border-top:2px dashed #e9ecef;text-align:center;font-size:14px;color:#495057}.credit b{color:#e63b2e}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(9,14,26,.55);display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--sa-t)) 12px calc(12px + var(--sa-b))}
+.card,.tcard{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.card{position:relative;width:min(600px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.18),0 30px 60px rgba(0,0,0,.3);animation:pop .35s cubic-bezier(.2,1.3,.4,1);-webkit-user-select:text;user-select:text}
+.card.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.ch-h{position:sticky;top:0;z-index:2;background:var(--c,#1c7ed6);color:#fff;padding:14px 56px 12px 18px;border-radius:24px 24px 0 0}
+.ch-h small{opacity:.9;font-weight:500}.ch-h h3{margin:0;font-size:22px;line-height:1.15}
+.ch-h .meta{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border-radius:5px;background:rgba(255,255,255,.35)}.dots i.d{background:#fff}.dots i.c{background:var(--y);animation:bob 1s infinite}
+.hh{display:flex;gap:2px}.hh svg{width:17px;height:17px}.hh .off{opacity:.3}
+.x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:12px;background:rgba(0,0,0,.22);color:#fff;font-size:24px;line-height:1;z-index:3}
+.cb{padding:18px}
+.qq{font-size:20px;font-weight:600;margin:0 0 12px;line-height:1.3}
+.qimg{display:block;width:150px;height:150px;margin:0 auto 10px;background:radial-gradient(circle,#fff6d6,#ffe8a3);border-radius:20px;object-fit:contain}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+.op{border:3px solid #dee2e6;background:#fff;border-radius:16px;padding:12px 14px;font-weight:600;font-size:17px;text-align:left;color:var(--ink);box-shadow:0 4px 0 #dee2e6;min-height:54px;display:flex;align-items:center;gap:10px}
+.op b{flex:none;width:28px;height:28px;border-radius:9px;background:#f1f3f5;display:grid;place-items:center;font-size:14px}
+.op:active{transform:translateY(2px)}
+.op.ok{border-color:#2fb344;background:#ebfbee;box-shadow:0 4px 0 #2fb344;animation:pop .4s}.op.ok b{background:#2fb344;color:#fff}
+.op.no{border-color:#f03e3e;background:#fff5f5;box-shadow:0 4px 0 #f03e3e;opacity:.7}.op.no b{background:#f03e3e;color:#fff}
+.op:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:16px;padding:12px 14px;animation:pop .35s}
+.fb.ok{background:#ebfbee;border:3px solid #2fb344}.fb.no{background:#fff5f5;border:3px solid #ffa8a8}
+.fb b{font-size:18px}.fb p{margin:4px 0 10px}
+.fb .btn{--bg:#2fb344}
+.say{border:0;background:#e7f5ff;color:#1c7ed6;border-radius:10px;padding:5px 10px;font-weight:600;font-size:14px;display:inline-flex;gap:5px;align-items:center;vertical-align:middle}
+.say svg{width:16px;height:16px}
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt .col{display:flex;flex-direction:column;gap:8px}
+.mt button{border:3px solid #dee2e6;background:#fff;border-radius:14px;padding:10px;font-weight:600;font-size:16px;color:var(--ink);box-shadow:0 4px 0 #dee2e6;min-height:50px}
+.mt button.sel{border-color:#1c7ed6;background:#e7f5ff;box-shadow:0 4px 0 #1c7ed6;transform:scale(1.03)}
+.mt button.ok{border-color:#2fb344;background:#ebfbee;box-shadow:none;opacity:.55}
+.mt button.no{animation:shake .4s;border-color:#f03e3e}
+.cue{text-align:center;font-size:26px;font-weight:700;color:#1c7ed6;margin-bottom:10px}
+.slots{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0 16px}
+.slots button{width:44px;height:52px;border-radius:12px;border:3px dashed #adb5bd;background:#f8f9fa;font:700 24px Fredoka,sans-serif;color:var(--ink)}
+.slots button.f{border-style:solid;border-color:#1c7ed6;background:#e7f5ff}
+.slots.bad button{border-color:#f03e3e;background:#fff5f5;animation:shake .4s}
+.slots.good button{border-color:#2fb344;background:#ebfbee}
+.tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.tiles button{min-width:48px;height:52px;border:0;border-radius:12px;background:#ffd43b;font:700 22px Fredoka,sans-serif;color:var(--ink);box-shadow:0 4px 0 #f08c00;padding:0 12px}
+.tiles button.w{font-size:18px;background:#d0bfff;box-shadow:0 4px 0 #7048e8}
+.tiles button:disabled{visibility:hidden}
+.ans{min-height:62px;border:3px dashed #adb5bd;border-radius:16px;padding:7px;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center}
+.ans button{height:44px;border:0;border-radius:10px;background:#7048e8;color:#fff;font:600 17px Fredoka,sans-serif;padding:0 12px}
+.ans.bad{border-color:#f03e3e;animation:shake .4s}.ans.good{border-color:#2fb344;background:#ebfbee}
+.hintline{font-size:14px;color:#868e96;margin:-6px 0 10px}
+/* info + book */
+.info{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center}
+@media(max-width:480px){.info{grid-template-columns:1fr;text-align:center}.info .qimg{margin:0 auto}}
+.info h2{margin:0;font-size:34px;line-height:1.05}.info .id{font-size:18px;color:#868e96;font-weight:600;margin:2px 0 8px}
+.sent{background:#f8f9fa;border-radius:14px;padding:10px 12px;margin-top:8px;text-align:left}.sent p{margin:0 0 4px;font-weight:600}.sent small{color:#868e96}
+.tabs{display:flex;gap:6px;padding:10px 58px 0 12px;overflow-x:auto;position:sticky;top:0;background:#fff;z-index:2}
+.tabs button{flex:none;border:0;border-radius:12px 12px 0 0;padding:10px 14px;font-weight:600;background:#f1f3f5;color:#495057}
+.tabs button.on{background:var(--c);color:#fff}
+.bk{padding:16px 18px 22px;border-top:4px solid var(--c)}
+.bk h3{margin:14px 0 8px;font-size:21px}.bk h3:first-child{margin-top:0}
+.bk p{margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.fc{perspective:700px;height:168px;cursor:pointer}
+.fc>div{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.fc.on>div{transform:rotateY(180deg)}
+.fc .fa,.fc .fbk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center}
+.fc .fa{background:#fff8db;border:3px solid #ffe066}
+.fc .fa img{width:96px;height:96px;object-fit:contain}
+.fc .fa b{font-size:17px}
+.fc .fbk{background:var(--c);color:#fff;transform:rotateY(180deg);font-size:13px;line-height:1.3}
+.fc .fbk b{font-size:19px;display:block;margin-bottom:4px}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl td,.tbl th{border-bottom:2px solid #f1f3f5;padding:7px 6px;text-align:left}
+.tbl th{font-size:13px;color:#868e96}
+.box{background:#f3f0ff;border-left:6px solid #7048e8;border-radius:12px;padding:10px 14px;margin:10px 0}
+.box.y{background:#fff9db;border-color:#f59f00}.box.g{background:#ebfbee;border-color:#2fb344}.box.b{background:#e7f5ff;border-color:#1c7ed6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#f1f3f5;border-radius:99px;padding:4px 10px;font-size:14px;font-weight:600}
+.suns{display:flex;gap:4px}.suns i{width:18px;height:18px;border-radius:50%;background:#fab005;box-shadow:0 0 6px #ffd43b}
+.grp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.grp>div{border:3px solid var(--gc);border-radius:16px;padding:10px 12px}
+.grp h4{margin:0;font-size:19px;color:var(--gc)}
+.grp .ims{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.grp .ims span{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:600}
+.grp img{width:52px;height:52px;object-fit:contain}
+.dlg{padding:18px}.dlg p{font-size:17px;margin:0 0 10px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
+.steps li{counter-increment:s;position:relative;padding-left:36px;min-height:26px;margin-bottom:8px;font-size:16px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:9px;background:var(--c,#1c7ed6);color:#fff;font-weight:700;display:grid;place-items:center}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}.ctl div{background:#f8f9fa;border-radius:12px;padding:8px 10px}
+@media(max-width:480px){.ctl{grid-template-columns:1fr}}
+/* end */
+.end{text-align:center;padding:22px 18px}
+.end h2{font-size:32px;margin:6px 0;line-height:1.05}
+.stars{display:flex;justify-content:center;gap:8px;margin:8px 0}.stars svg{width:58px;height:58px;animation:pop .6s both}.stars svg:nth-child(2){animation-delay:.2s}.stars svg:nth-child(3){animation-delay:.4s}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr}}
+.stats div{background:#f8f9fa;border-radius:14px;padding:8px}.stats b{display:block;font-size:22px}.stats small{color:#868e96;font-weight:600}
+.miss{text-align:left;font-size:14px;max-height:220px;overflow:auto;background:#fff5f5;border-radius:14px;padding:8px 12px}
+.miss p{margin:6px 0;border-bottom:1px solid #ffe3e3;padding-bottom:6px}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#8fd1ff;color:#fff;font-weight:700;font-size:22px;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+#loading div{display:flex;flex-direction:column;align-items:center;gap:12px}
+#loading i{width:64px;height:64px;background:#e63b2e;border-radius:14px;box-shadow:0 6px 0 #a61e15;animation:spinb 1s infinite cubic-bezier(.5,0,.5,1)}
+@keyframes spinb{50%{transform:rotate(90deg) scale(.8)}100%{transform:rotate(180deg)}}
+@media(max-width:700px){
+  .obj{top:auto;bottom:calc(10px + var(--sa-b));font-size:13px;max-width:calc(100vw - 230px);padding:6px 10px 6px 8px}
+  .touch .obj{left:50%}
+  #mini{width:104px;height:104px}
+  .pill{font-size:13px;padding:4px 8px}.pill svg{width:16px;height:16px}
+  .tl{max-width:calc(100vw - 140px)}
+  #timer{top:calc(176px + var(--sa-t))}
+  .ib{width:38px;height:38px}
+  .logo{font-size:34px}
+  #title{align-items:flex-end;justify-content:center;padding-left:12px}
+  .tcard{max-height:62vh;padding:16px}
+  .sub{display:none}.sw button{width:34px;height:34px}.field{margin:7px 0}
+  #toasts{top:calc(212px + var(--sa-t))}.toast{font-size:14px;padding:7px 14px}
+  .lab.sign b{font-size:15px}.lab.sign span{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="labels"></div>
+<div id="hud" hidden>
+  <div class="tl">
+    <div class="pill me" id="hName">Pemain</div>
+    <div class="pill" title="Skor"><svg viewBox="0 0 24 24"><path fill="#ffd43b" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7L12 17.3 5.7 21l1.7-7L2 9.2l7.1-.6z"/></svg><b id="hScore">0</b></div>
+    <div class="pill" title="Koin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fab005"/><circle cx="12" cy="12" r="6.5" fill="#ffd43b"/><rect x="10.5" y="8" width="3" height="8" rx="1.5" fill="#f08c00"/></svg><b id="hCoin">0</b></div>
+    <div class="pill hearts" id="hHearts"></div>
+    <div class="keys" id="hKeys"></div>
+  </div>
+  <div class="obj" id="obj"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l7 9h-4v11H9V11H5z"/></svg><span id="objT">...</span></div>
+  <div class="tr">
+    <canvas id="mini" width="300" height="300"></canvas>
+    <div class="ibtns">
+      <button class="ib" id="bBook" aria-label="Buku materi"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 5.5C4.8 4.2 8.2 4.3 11 6v14c-2.8-1.6-6.2-1.7-9-.4zM22 5.5c-2.8-1.3-6.2-1.2-9 .5v14c2.8-1.6 6.2-1.7 9-.4z"/></svg></button>
+      <button class="ib" id="bSnd" aria-label="Suara"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="bHelp" aria-label="Cara main"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 14.5a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6zM12 6c-2.2 0-3.8 1.4-3.9 3.4h2.4c.1-.8.7-1.3 1.5-1.3.9 0 1.5.6 1.5 1.3 0 1.6-3 1.6-3 4.6h2.4c0-2 3-2.2 3-4.8C15.9 7.3 14.3 6 12 6z"/></svg></button>
+    </div>
+  </div>
+  <div id="timer">00:00</div>
+  <div id="prompt"><kbd>E</kbd><span></span></div>
+  <div id="joyHint">Geser untuk jalan</div>
+  <div id="joy"><i></i></div>
+  <button class="big" id="bAct">Lihat</button>
+  <button class="big" id="bJump">LOMPAT</button>
+  <div id="toasts"></div>
+</div>
+<div id="title" hidden>
+  <div class="tcard">
+    <h1 class="logo"><span>ENGLISH</span><span>ESCAPE</span></h1>
+    <p class="by">Dibuat oleh <b>Khansa Ismi Tsabitah</b></p>
+    <p class="sub">Petualangan escape room Bahasa Inggris · Kelas 6 SD · Materi AAS Ganjil</p>
+    <div class="field"><label for="iName">Nama pemain</label><input id="iName" maxlength="16" placeholder="Tulis namamu" autocomplete="off"></div>
+    <div class="field"><label>Warna baju</label><div class="sw" id="swShirt"></div></div>
+    <div class="field"><label>Warna celana</label><div class="sw" id="swPants"></div></div>
+    <div class="field"><label>Warna kulit</label><div class="sw" id="swSkin"></div></div>
+    <div class="field"><label>Aksesori kepala</label><div class="sw txt" id="swHat"></div></div>
+    <button class="btn play" id="bPlay">MAIN!</button>
+    <div class="row"><button class="btn alt" id="bBook2">Buku Materi</button><button class="btn alt" id="bHelp2">Cara Main</button></div>
+    <p class="hint">Jelajahi lobi dan 4 ruangan, pelajari materinya, jawab soal di setiap stasiun, kumpulkan 4 kunci, lalu kabur lewat portal!</p>
+  </div>
+</div>
+<div id="modal" hidden><div class="card" id="card"></div></div>
+<div id="confetti"></div>
+<div id="flash"></div>
+<div id="loading"><div><i></i><span id="ldT">Menyusun balok...</span><small style="font-size:14px;font-weight:600;opacity:.9">oleh Khansa Ismi Tsabitah</small></div></div>
+<script>
+(function(){'use strict';
+// ================= MINI 3D ENGINE (WebGL1, no library) =================
+const F32 = Float32Array;
+const hex = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+
+function m4mul(o, a, b) {
+  const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3], a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7],
+    a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11], a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+  for (let i = 0; i < 4; i++) {
+    const b0 = b[i * 4], b1 = b[i * 4 + 1], b2 = b[i * 4 + 2], b3 = b[i * 4 + 3];
+    o[i * 4] = a00 * b0 + a10 * b1 + a20 * b2 + a30 * b3;
+    o[i * 4 + 1] = a01 * b0 + a11 * b1 + a21 * b2 + a31 * b3;
+    o[i * 4 + 2] = a02 * b0 + a12 * b1 + a22 * b2 + a32 * b3;
+    o[i * 4 + 3] = a03 * b0 + a13 * b1 + a23 * b2 + a33 * b3;
+  }
+  return o;
+}
+function trs(o, p, r, s) {
+  const cx = Math.cos(r[0]), sx = Math.sin(r[0]), cy = Math.cos(r[1]), sy = Math.sin(r[1]), cz = Math.cos(r[2]), sz = Math.sin(r[2]);
+  o[0] = (cy * cz + sy * sx * sz) * s[0]; o[1] = (cx * sz) * s[0]; o[2] = (-sy * cz + cy * sx * sz) * s[0]; o[3] = 0;
+  o[4] = (-cy * sz + sy * sx * cz) * s[1]; o[5] = (cx * cz) * s[1]; o[6] = (sy * sz + cy * sx * cz) * s[1]; o[7] = 0;
+  o[8] = (sy * cx) * s[2]; o[9] = (-sx) * s[2]; o[10] = (cy * cx) * s[2]; o[11] = 0;
+  o[12] = p[0]; o[13] = p[1]; o[14] = p[2]; o[15] = 1;
+  return o;
+}
+function persp(o, fov, asp, n, f) {
+  const t = 1 / Math.tan(fov / 2); o.fill(0);
+  o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o;
+}
+function lookAt(o, e, c, u) {
+  let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2]; let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+  let xx = u[1] * zz - u[2] * zy, xy = u[2] * zx - u[0] * zz, xz = u[0] * zy - u[1] * zx; l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0; o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0; o[8] = xz; o[9] = yz; o[10] = zz; o[11] = 0;
+  o[12] = -(xx * e[0] + xy * e[1] + xz * e[2]); o[13] = -(yx * e[0] + yy * e[1] + yz * e[2]); o[14] = -(zx * e[0] + zy * e[1] + zz * e[2]); o[15] = 1;
+  return o;
+}
+const IDENT = new F32([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+
+// ---------- geometry (unit size, centred) ----------
+const GEO = {};
+(function () {
+  { // box
+    const P = [], N = [];
+    const face = (n, u, v) => {
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+        P.push(n[0] * .5 + (u[0] * a + v[0] * b) * .5, n[1] * .5 + (u[1] * a + v[1] * b) * .5, n[2] * .5 + (u[2] * a + v[2] * b) * .5); N.push(n[0], n[1], n[2]);
+      }
+    };
+    face([1, 0, 0], [0, 0, -1], [0, 1, 0]); face([-1, 0, 0], [0, 0, 1], [0, 1, 0]); face([0, 1, 0], [1, 0, 0], [0, 0, -1]);
+    face([0, -1, 0], [1, 0, 0], [0, 0, 1]); face([0, 0, 1], [1, 0, 0], [0, 1, 0]); face([0, 0, -1], [-1, 0, 0], [0, 1, 0]);
+    GEO.box = { P: new F32(P), N: new F32(N) };
+  }
+  { // cylinder
+    const P = [], N = [], S = 16;
+    for (let i = 0; i < S; i++) {
+      const a0 = i / S * Math.PI * 2, a1 = (i + 1) / S * Math.PI * 2, c0 = Math.cos(a0) * .5, s0 = Math.sin(a0) * .5, c1 = Math.cos(a1) * .5, s1 = Math.sin(a1) * .5;
+      const q = [[c0, -.5, s0], [c1, -.5, s1], [c1, .5, s1], [c0, -.5, s0], [c1, .5, s1], [c0, .5, s0]];
+      for (const v of q) { P.push(...v); N.push(v[0] * 2, 0, v[2] * 2); }
+      P.push(0, .5, 0, c1, .5, s1, c0, .5, s0); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+      P.push(0, -.5, 0, c0, -.5, s0, c1, -.5, s1); N.push(0, -1, 0, 0, -1, 0, 0, -1, 0);
+    }
+    GEO.cyl = { P: new F32(P), N: new F32(N) };
+  }
+  { // sphere
+    const P = [], N = [], LA = 8, LO = 14;
+    const pt = (i, j) => { const t = i / LA * Math.PI, p = j / LO * Math.PI * 2; return [Math.sin(t) * Math.cos(p) * .5, Math.cos(t) * .5, Math.sin(t) * Math.sin(p) * .5]; };
+    for (let i = 0; i < LA; i++) for (let j = 0; j < LO; j++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      for (const v of [a, b, c, a, c, d]) { P.push(...v); N.push(v[0] * 2, v[1] * 2, v[2] * 2); }
+    }
+    GEO.sph = { P: new F32(P), N: new F32(N) };
+  }
+  { // cone (base at -0.5, tip at +0.5)
+    const P = [], N = [], S = 14;
+    for (let i = 0; i < S; i++) {
+      const a0 = i / S * Math.PI * 2, a1 = (i + 1) / S * Math.PI * 2, am = (a0 + a1) / 2;
+      P.push(Math.cos(a0) * .5, -.5, Math.sin(a0) * .5, Math.cos(a1) * .5, -.5, Math.sin(a1) * .5, 0, .5, 0);
+      N.push(Math.cos(a0) * .9, .45, Math.sin(a0) * .9, Math.cos(a1) * .9, .45, Math.sin(a1) * .9, Math.cos(am) * .9, .45, Math.sin(am) * .9);
+      P.push(0, -.5, 0, Math.cos(a1) * .5, -.5, Math.sin(a1) * .5, Math.cos(a0) * .5, -.5, Math.sin(a0) * .5); N.push(0, -1, 0, 0, -1, 0, 0, -1, 0);
+    }
+    GEO.cone = { P: new F32(P), N: new F32(N) };
+  }
+})();
+
+// ---------- scene node ----------
+class N {
+  constructor(g, c) { this.g = g || null; this.c = c != null ? hex(c) : null; this.p = [0, 0, 0]; this.r = [0, 0, 0]; this.s = [1, 1, 1]; this.ch = []; this.v = true; this.em = 0; this.a = 1; this.m = new F32(16); this.l = new F32(16); }
+  add(...n) { for (const x of n) this.ch.push(x); return n[0]; }
+  setColor(h) { this.c = hex(h); }
+}
+const G = (x = 0, y = 0, z = 0) => { const n = new N(); n.p = [x, y, z]; return n; };
+const B = (w, h, d, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const n = new N('box', c); n.s = [w, h, d]; n.p = [x, y, z]; n.r = [rx, ry, rz]; return n; };
+const CY = (r, h, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const n = new N('cyl', c); n.s = [r * 2, h, r * 2]; n.p = [x, y, z]; n.r = [rx, ry, rz]; return n; };
+const SP = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const n = new N('sph', c); n.s = [r * 2 * sx, r * 2 * sy, r * 2 * sz]; n.p = [x, y, z]; return n; };
+const CO = (r, h, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const n = new N('cone', c); n.s = [r * 2, h, r * 2]; n.p = [x, y, z]; n.r = [rx, ry, rz]; return n; };
+
+// ---------- static batch (CPU-side mesh merge) ----------
+class Batch {
+  constructor() { this.P = []; this.N = []; this.C = []; this._m = new F32(16); }
+  addGeo(g, col, m) {
+    const gp = GEO[g].P, gn = GEO[g].N;
+    for (let i = 0; i < gp.length; i += 3) {
+      const x = gp[i], y = gp[i + 1], z = gp[i + 2];
+      this.P.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
+      const a = gn[i], b = gn[i + 1], c = gn[i + 2];
+      let nx = m[0] * a + m[4] * b + m[8] * c, ny = m[1] * a + m[5] * b + m[9] * c, nz = m[2] * a + m[6] * b + m[10] * c; const l = Math.hypot(nx, ny, nz) || 1;
+      this.N.push(nx / l, ny / l, nz / l); this.C.push(col[0], col[1], col[2]);
+    }
+  }
+  node(n, pm = IDENT) {
+    trs(n.l, n.p, n.r, n.s); const m = m4mul(new F32(16), pm, n.l);
+    if (n.g) { let c = n.c; if (n.em) c = c.map(v => v * 1.7 + .1); this.addGeo(n.g, c, m); }
+    for (const k of n.ch) this.node(k, m);
+  }
+}
+
+// ---------- renderer ----------
+function Renderer(canvas, opt = {}) {
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: !!opt.alpha, premultipliedAlpha: false, preserveDrawingBuffer: !!opt.keep }) || canvas.getContext('experimental-webgl');
+  if (!gl) throw new Error('nogl');
+  const vs = `attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;
+  void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=(uM*vec4(aN,0.)).xyz;vC=aC;gl_Position=uVP*w;}`;
+  const fs = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec3 vN;varying vec3 vC;varying vec3 vW;uniform vec3 uSun;uniform vec3 uCam;uniform vec3 uFog;uniform vec2 uFR;uniform float uEm;uniform float uA;
+  void main(){vec3 n=normalize(vN);float d=max(dot(n,uSun),0.);float h=.5+.5*n.y;
+  vec3 col=vC*(.36+.24*h+.58*d)+vC*.1*(1.-abs(n.y));
+  col=mix(col,vC*1.25+.12,uEm);
+  float f=clamp((length(vW-uCam)-uFR.x)/(uFR.y-uFR.x),0.,1.);col=mix(col,uFog,f);
+  gl_FragColor=vec4(col,uA);}`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(pr, 0, 'aP'); gl.bindAttribLocation(pr, 1, 'aN'); gl.bindAttribLocation(pr, 2, 'aC'); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  const U = {}; for (const n of ['uVP', 'uM', 'uSun', 'uCam', 'uFog', 'uFR', 'uEm', 'uA']) U[n] = gl.getUniformLocation(pr, n);
+  const buf = a => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return b; };
+  const geo = {}; for (const k in GEO) geo[k] = { p: buf(GEO[k].P), n: buf(GEO[k].N), c: GEO[k].P.length / 3 };
+  const batches = [];
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  const VP = new F32(16), PR = new F32(16), VI = new F32(16);
+  let lastGeo = null; const trans = [];
+  const sun = [.42, .82, .38]; { const l = Math.hypot(...sun); sun[0] /= l; sun[1] /= l; sun[2] /= l; }
+  const R = {
+    gl, VP, fog: [0.56, 0.82, 1], fogR: [50, 130], sky: [0.56, 0.82, 1], clearA: 1,
+    addBatch(b) {
+      if (!b.P.length) return null;
+      const o = { p: buf(new F32(b.P)), n: buf(new F32(b.N)), c: buf(new F32(b.C)), cnt: b.P.length / 3, v: true }; batches.push(o); return o;
+    },
+    resize(w, h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); },
+    project(x, y, z, out) {
+      const m = VP; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], w = m[3] * x + m[7] * y + m[11] * z + m[15];
+      if (w <= 0.1) { out.ok = false; return out; } out.ok = true; out.x = (cx / w * .5 + .5) * canvas.clientWidth; out.y = (1 - (cy / w * .5 + .5)) * canvas.clientHeight; out.w = w; return out;
+    },
+    render(roots, eye, ctr, fov) {
+      persp(PR, fov, canvas.width / canvas.height, 0.2, 400); lookAt(VI, eye, ctr, [0, 1, 0]); m4mul(VP, PR, VI);
+      gl.clearColor(R.sky[0], R.sky[1], R.sky[2], R.clearA); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform3fv(U.uSun, sun); gl.uniform3fv(U.uCam, eye); gl.uniform3fv(U.uFog, R.fog); gl.uniform2fv(U.uFR, R.fogR);
+      gl.uniform1f(U.uEm, 0); gl.uniform1f(U.uA, 1); gl.uniformMatrix4fv(U.uM, false, IDENT);
+      gl.enableVertexAttribArray(2);
+      for (const b of batches) {
+        if (!b.v) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.c); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, b.cnt);
+      }
+      gl.disableVertexAttribArray(2); lastGeo = null; trans.length = 0; R.nd = 0;
+      for (const r of roots) R.walk(r, IDENT, 0, 1, eye);
+      if (trans.length) {
+        gl.enable(gl.BLEND); gl.depthMask(false);
+        for (const n of trans) R.leaf(n, n._e, n._a);
+        gl.depthMask(true); gl.disable(gl.BLEND);
+      }
+    },
+    walk(n, pm, em, a, eye) {
+      if (!n.v) return;
+      if (n.area && R.vis && !R.vis(n.area)) return;
+      if (n.cull) { const dx = n.p[0] - eye[0], dz = n.p[2] - eye[2]; if (dx * dx + dz * dz > n.cull * n.cull) return; }
+      trs(n.l, n.p, n.r, n.s); m4mul(n.m, pm, n.l);
+      const e = Math.max(em, n.em), al = a * n.a;
+      if (n.g) { if (al < 0.999) { n._e = e; n._a = al; trans.push(n); } else R.leaf(n, e, 1); }
+      for (const k of n.ch) R.walk(k, n.m, e, al, eye);
+    },
+    leaf(n, e, a) {
+      const g = geo[n.g];
+      if (lastGeo !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); lastGeo = g; }
+      gl.uniformMatrix4fv(U.uM, false, n.m); gl.uniform1f(U.uEm, e); gl.uniform1f(U.uA, a); gl.vertexAttrib3f(2, n.c[0], n.c[1], n.c[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, g.c); R.nd++;
+    }
+  };
+  return R;
+}
+
+// bounds of a node tree (for thumbnails)
+function bounds(n, pm = IDENT, bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]) {
+  trs(n.l, n.p, n.r, n.s); const m = m4mul(new F32(16), pm, n.l);
+  if (n.g) for (let i = 0; i < 8; i++) {
+    const x = (i & 1) - .5, y = (i >> 1 & 1) - .5, z = (i >> 2 & 1) - .5;
+    const wx = m[0] * x + m[4] * y + m[8] * z + m[12], wy = m[1] * x + m[5] * y + m[9] * z + m[13], wz = m[2] * x + m[6] * y + m[10] * z + m[14];
+    bb[0] = Math.min(bb[0], wx); bb[1] = Math.min(bb[1], wy); bb[2] = Math.min(bb[2], wz); bb[3] = Math.max(bb[3], wx); bb[4] = Math.max(bb[4], wy); bb[5] = Math.max(bb[5], wz);
+  }
+  for (const k of n.ch) bounds(k, m, bb);
+  return bb;
+}
+
+// ================= MODELS (blocky, Roblox-like) =================
+function makeAvatar(o) {
+  o = Object.assign({ shirt: 0xe53935, pants: 0x1e3a8a, skin: 0xf2c49b, shoe: 0x333333, hat: 'none', hatCol: 0x1565c0, hair: 0x3e2723 }, o);
+  const root = G(), body = root.add(G());
+  const torso = body.add(B(1, 1, .52, o.shirt, 0, 1.5, 0));
+  const head = body.add(G(0, 2.02, 0));
+  const skull = head.add(B(.74, .74, .74, o.skin, 0, .37, 0));
+  const eyeL = head.add(B(.1, .17, .02, 0x1b1b1b, -.15, .45, .375)), eyeR = head.add(B(.1, .17, .02, 0x1b1b1b, .15, .45, .375));
+  head.add(B(.06, .06, .02, 0xffffff, -.13, .5, .382), B(.06, .06, .02, 0xffffff, .17, .5, .382));
+  head.add(B(.24, .05, .02, 0x1b1b1b, 0, .22, .375), B(.06, .07, .02, 0x1b1b1b, -.14, .26, .375), B(.06, .07, .02, 0x1b1b1b, .14, .26, .375));
+  head.add(B(.12, .06, .02, 0xf48fb1, -.26, .3, .372), B(.12, .06, .02, 0xf48fb1, .26, .3, .372));
+  const hatG = head.add(G());
+  const aL = body.add(G(-.75, 1.96, 0)), aR = body.add(G(.75, 1.96, 0));
+  const sl = aL.add(B(.47, .72, .5, o.shirt, 0, -.3, 0)), sr = aR.add(B(.47, .72, .5, o.shirt, 0, -.3, 0));
+  const hl = aL.add(B(.45, .3, .48, o.skin, 0, -.82, 0)), hr = aR.add(B(.45, .3, .48, o.skin, 0, -.82, 0));
+  const lL = body.add(G(-.255, 1.0, 0)), lR = body.add(G(.255, 1.0, 0));
+  const pl = lL.add(B(.49, .82, .5, o.pants, 0, -.41, 0)), prr = lR.add(B(.49, .82, .5, o.pants, 0, -.41, 0));
+  const shL = lL.add(B(.51, .2, .58, o.shoe, 0, -.9, .03)), shR = lR.add(B(.51, .2, .58, o.shoe, 0, -.9, .03));
+  const av = { root, body, head, aL, aR, lL, lR, hatG, parts: { torso, sl, sr, hl, hr, skull, pl, prr, shL, shR }, phase: 0, o };
+  setHat(av, o.hat, o.hatCol, o.hair);
+  root.av = av; return av;
+}
+function setHat(av, kind, col, hair) {
+  const g = av.hatG; g.ch.length = 0;
+  if (kind === 'cap') { g.add(B(.8, .26, .8, col, 0, .8, 0), B(.8, .07, .45, col, 0, .68, .5)); }
+  else if (kind === 'crown') { g.add(B(.82, .2, .82, 0xffc107, 0, .82, 0)); for (const [x, z] of [[-.33, -.33], [.33, -.33], [-.33, .33], [.33, .33], [0, .36], [0, -.36]]) g.add(B(.16, .24, .16, 0xffd54f, x, 1.02, z)); g.add(B(.12, .12, .05, 0xe91e63, 0, .82, .42)); g.ch.forEach(n => n.em = .25); }
+  else if (kind === 'hair') { g.add(B(.8, .22, .8, hair, 0, .78, -.01), B(.8, .5, .2, hair, 0, .5, -.32), B(.14, .3, .8, hair, -.37, .6, -.01), B(.14, .3, .8, hair, .37, .6, -.01), B(.5, .12, .1, hair, -.1, .66, .38)); }
+  else if (kind === 'beanie') { g.add(B(.8, .32, .8, col, 0, .82, 0), B(.84, .1, .84, 0xffffff, 0, .68, 0), SP(.12, 0xffffff, 0, 1.06, 0)); }
+  else if (kind === 'straw') { g.add(CY(.75, .06, 0xe8c66a, 0, .76, 0), CY(.4, .3, 0xe8c66a, 0, .9, 0), CY(.41, .07, 0xc0392b, 0, .82, 0)); }
+  else if (kind === 'nurse') { g.add(B(.8, .26, .5, 0xffffff, 0, .84, 0), B(.08, .18, .02, 0xe53935, 0, .86, .26), B(.18, .08, .02, 0xe53935, 0, .86, .26)); g.add(B(.8, .2, .8, hair, 0, .74, -.02)); }
+  else if (kind === 'safari') { g.add(CY(.62, .06, 0xb08d57, 0, .76, 0), CY(.4, .3, 0xc8a46a, 0, .9, 0), CY(.41, .06, 0x5d4037, 0, .8, 0)); }
+  else if (kind === 'goggles') { g.add(B(.8, .24, .8, 0xeeeeee, 0, .82, 0), B(.78, .08, .78, 0x5e35b1, 0, .58, 0), B(.2, .16, .06, 0x80deea, -.17, .58, .38), B(.2, .16, .06, 0x80deea, .17, .58, .38)); g.ch[2].em = g.ch[3].em = .6; }
+  else if (kind === 'headset') { g.add(B(.8, .22, .8, hair, 0, .78, 0), B(.86, .08, .2, 0x263238, 0, .8, 0), B(.1, .26, .26, 0xff5722, -.42, .45, 0), B(.1, .26, .26, 0xff5722, .42, .45, 0), B(.05, .05, .3, 0x263238, .4, .3, .25)); }
+  else if (kind === 'helmet') { g.add(B(.86, .42, .86, 0x90a4ae, 0, .72, 0), B(.86, .14, .2, 0x90a4ae, 0, .46, -.34), B(.12, .4, .12, 0xffc107, 0, 1.05, 0)); }
+}
+function recolorAvatar(av, o) {
+  const p = av.parts; Object.assign(av.o, o);
+  for (const k of ['torso', 'sl', 'sr']) p[k].setColor(av.o.shirt);
+  for (const k of ['hl', 'hr', 'skull']) p[k].setColor(av.o.skin);
+  for (const k of ['pl', 'prr']) p[k].setColor(av.o.pants);
+  setHat(av, av.o.hat, av.o.hatCol, av.o.hair);
+}
+function animAvatar(av, dt, spd, air, extra) {
+  const k = clamp(spd / 7, 0, 1);
+  av.phase += dt * (4 + 7 * k);
+  const s = Math.sin(av.phase) * .85 * k;
+  if (air) { av.aL.r[0] = lerp(av.aL.r[0], -2.7, dt * 12); av.aR.r[0] = lerp(av.aR.r[0], -2.7, dt * 12); av.lL.r[0] = lerp(av.lL.r[0], -.5, dt * 10); av.lR.r[0] = lerp(av.lR.r[0], .3, dt * 10); av.body.p[1] = 0; return; }
+  if (extra === 'wave') { av.aR.r[0] = lerp(av.aR.r[0], -2.6, dt * 8); av.aR.r[2] = Math.sin(av.phase * 1.6) * .35 + .2; av.aL.r[0] = lerp(av.aL.r[0], 0, dt * 8); }
+  else if (extra === 'cheer') { av.aL.r[0] = -2.8 + Math.sin(av.phase * 3) * .3; av.aR.r[0] = -2.8 - Math.sin(av.phase * 3) * .3; av.aR.r[2] = 0; }
+  else { av.aL.r[0] = lerp(av.aL.r[0], s + (k < .05 ? Math.sin(av.phase * .5) * .05 : 0), dt * 14); av.aR.r[0] = lerp(av.aR.r[0], -s, dt * 14); av.aR.r[2] = lerp(av.aR.r[2], 0, dt * 8); }
+  av.lL.r[0] = lerp(av.lL.r[0], -s, dt * 14); av.lR.r[0] = lerp(av.lR.r[0], s, dt * 14);
+  av.body.p[1] = Math.abs(Math.sin(av.phase)) * .1 * k + (k < .05 ? Math.sin(av.phase * .5) * .02 : 0);
+}
+
+// ---------- vegetables ----------
+const VEGM = {
+  corn() { const g = G(); g.add(CY(.2, .85, 0xf7c815, 0, .5, 0)); for (let i = 0; i < 5; i++) g.add(B(.42, .05, .42, 0xe0a800, 0, .2 + i * .15, 0)); g.add(B(.12, .7, .32, 0x5aa832, -.2, .4, 0, 0, 0, .3), B(.12, .7, .32, 0x4c9a2a, .2, .4, 0, 0, 0, -.3), B(.06, .18, .06, 0x8d6e63, 0, .98, 0)); return g; },
+  cucumber() { const g = G(); g.add(CY(.2, 1.05, 0x2e7d32, 0, .22, 0, 0, 0, Math.PI / 2), CY(.19, .04, 0xe6f5c9, .53, .22, 0, 0, 0, Math.PI / 2), CY(.12, .05, 0xffffff, .54, .22, 0, 0, 0, Math.PI / 2)); for (let i = 0; i < 6; i++) g.add(B(.05, .05, .05, 0x1b5e20, -.4 + i * .16, .42, (i % 2 ? .06 : -.06))); return g; },
+  lettuce() { const g = G(); g.add(SP(.38, 0x7cc63a, 0, .3, 0, 1, .7, 1)); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; g.add(SP(.24, i % 2 ? 0x9be05a : 0x6ab82f, Math.cos(a) * .25, .38 + (i % 3) * .05, Math.sin(a) * .25, 1, .55, 1)); } g.add(SP(.22, 0xc5f08a, 0, .55, 0, 1, .7, 1)); return g; },
+  bittermelon() { const g = G(); g.add(CY(.19, .9, 0x4caf50, 0, .22, 0, 0, 0, Math.PI / 2), CO(.19, .25, 0x4caf50, .57, .22, 0, 0, 0, -Math.PI / 2), CO(.19, .25, 0x4caf50, -.57, .22, 0, 0, 0, Math.PI / 2)); for (let i = 0; i < 14; i++) { const a = i * 2.4; g.add(SP(.07, 0x388e3c, -.4 + (i % 7) * .13, .22 + Math.sin(a) * .17, Math.cos(a) * .17)); } return g; },
+  cabbage() { const g = G(); g.add(SP(.4, 0xb5dc7a, 0, .4, 0)); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; g.add(SP(.3, 0x8cc152, Math.cos(a) * .2, .3, Math.sin(a) * .2, 1, .8, .5)); } g.add(B(.04, .3, .04, 0xe8f5d0, 0, .55, .36)); return g; },
+  pumpkin() { const g = G(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(SP(.3, i % 2 ? 0xff8f1f : 0xf57c00, Math.cos(a) * .2, .32, Math.sin(a) * .2, .75, .95, .75)); } g.add(SP(.36, 0xff9a2e, 0, .34, 0, 1, .85, 1), CY(.06, .22, 0x6b4a1e, 0, .74, 0, 0, 0, .2)); return g; },
+  celery() { const g = G(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(CY(.06, .85, 0xa5d46a, Math.cos(a) * .1, .42, Math.sin(a) * .1, Math.sin(a) * .1, 0, Math.cos(a) * .1)); g.add(SP(.12, 0x5fae2e, Math.cos(a) * .17, .9, Math.sin(a) * .17)); } return g; },
+  chilli() { const g = G(); for (const [x, ry] of [[-.15, .3], [.15, -.4]]) { const c = g.add(G(x, 0, 0)); c.r[1] = ry; c.add(CY(.08, .45, 0xe53935, 0, .25, 0, 0, 0, Math.PI / 2 - .2), CO(.08, .3, 0xd32f2f, .35, .19, 0, 0, 0, -Math.PI / 2 - .4), CY(.03, .16, 0x2e7d32, -.27, .32, 0, 0, 0, .9), B(.12, .05, .12, 0x388e3c, -.2, .3, 0)); } return g; },
+  spinach() { const g = G(); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const l = g.add(G()); l.r[1] = a; l.add(CY(.03, .5, 0x9ccc65, 0, .2, .12, .6, 0, 0), SP(.18, i % 2 ? 0x2e7d32 : 0x388e3c, 0, .48, .3, .8, .25, 1.3)); } return g; },
+  broccoli() { const g = G(); g.add(CY(.12, .45, 0x9ccc65, 0, .22, 0)); for (const [x, y, z, r] of [[0, .62, 0, .24], [.2, .52, .1, .18], [-.2, .52, .08, .18], [.05, .5, -.2, .18], [-.08, .55, .2, .17], [.18, .6, -.12, .16]]) g.add(SP(r, 0x2e7d32, x, y, z)); g.add(SP(.12, 0x43a047, 0, .78, 0)); return g; },
+  carrot() { const g = G(); const cb = g.add(CO(.18, .8, 0xff7a1a, 0, .45, 0, Math.PI, 0, 0)); cb.em = .35; for (let i = 0; i < 4; i++) g.add(B(.08, .04, .04, 0xe65100, 0, .25 + i * .15, .1 + i * .02)); for (const rz of [-.4, 0, .4]) g.add(B(.06, .45, .06, 0x43a047, Math.sin(rz) * .15, 1.0, 0, 0, 0, rz)); return g; },
+  turnip() { const g = G(); g.add(SP(.32, 0xf7f2ea, 0, .34, 0), SP(.33, 0x8e44ad, 0, .45, 0, 1, .5, 1), CO(.08, .25, 0xf7f2ea, 0, .05, 0, Math.PI, 0, 0)); for (const rz of [-.35, 0, .35]) g.add(B(.12, .4, .04, 0x43a047, Math.sin(rz) * .2, .82, 0, 0, 0, rz)); return g; },
+};
+
+// ---------- hygiene items ----------
+const HYGM = {
+  shampoo() { const g = G(); g.add(CY(.24, .72, 0x7e57c2, 0, .36, 0), CY(.15, .1, 0xffffff, 0, .77, 0), B(.1, .14, .1, 0xffffff, 0, .88, 0), B(.12, .04, .2, 0xffffff, 0, .94, .06), B(.3, .26, .06, 0xffffff, 0, .4, .22), B(.18, .06, .07, 0xab47bc, 0, .43, .23)); return g; },
+  soap() { const g = G(); g.add(CY(.42, .07, 0xe0e0e0, 0, .04, 0), B(.52, .2, .34, 0xff8fb1, 0, .17, 0), B(.3, .02, .12, 0xffc1d6, 0, .28, 0)); for (const [x, y, z, r] of [[.1, .34, .05, .07], [-.12, .33, -.05, .05], [.0, .42, .0, .05]]) g.add(SP(r, 0xffffff, x, y, z)); g.add(SP(.13, 0x29b6f6, .5, .2, .1), CO(.13, .2, 0x29b6f6, .5, .36, .1)); g.ch.slice(-2).forEach(n => n.em = .2); return g; },
+  toothbrush() { const g = G(); g.add(CY(.18, .42, 0x4fc3f7, -.15, .21, 0), B(.07, .8, .07, 0xff5252, -.2, .6, 0, 0, 0, .18), B(.09, .14, .16, 0xffffff, -.27, .95, .03, 0, 0, .18), B(.2, .55, .1, 0xffffff, .28, .3, 0, 0, 0, -.12), B(.21, .14, .11, 0x1e88e5, .28, .3, 0, 0, 0, -.12), CY(.06, .1, 0x1e88e5, .31, .62, 0, 0, 0, -.12)); return g; },
+  comb() { const g = G(); const c = g.add(G(0, .1, 0)); c.add(B(1, .14, .08, 0x8d6e63, 0, .55, 0)); for (let i = 0; i < 13; i++) c.add(B(.035, .3, .06, 0xa1887f, -.45 + i * .075, .34, 0)); g.add(B(.5, .1, .3, 0x6d4c41, 0, .05, 0)); c.r[2] = .08; return g; },
+  clipper() { const g = G(0, .1, 0); g.add(B(.6, .05, .18, 0x90a4ae, 0, .1, 0), B(.6, .05, .18, 0xcfd8dc, 0, .2, 0, 0, 0, .07), B(.55, .04, .14, 0xeceff1, .02, .3, 0, 0, 0, -.18), CY(.04, .25, 0x78909c, -.18, .2, 0), B(.06, .06, .16, 0x546e7a, .28, .15, 0)); return g; },
+};
+
+// ---------- animals ----------
+const legs = (g, w, h, col, xs, zs, y = 0) => { const L = []; for (const x of xs) for (const z of zs) L.push(g.add(B(w, h, w, col, x, y + h / 2, z))); return L; };
+const eyes = (g, x, y, z, s = .07) => { g.add(B(s, s, .02, 0x111111, -x, y, z), B(s, s, .02, 0x111111, x, y, z)); };
+const ANIM = {
+  elephant() { const g = G(); g.legs = legs(g, .34, .6, 0x8f8f8f, [-.32, .32], [-.45, .45]); g.add(B(1.1, .85, 1.5, 0x9e9e9e, 0, 1, 0)); const h = g.add(G(0, 1.25, .9)); g.head = h; h.add(B(.72, .72, .62, 0xa5a5a5), B(.08, .62, .55, 0x8a8a8a, -.42, 0, -.1, 0, .4, 0), B(.08, .62, .55, 0x8a8a8a, .42, 0, -.1, 0, -.4, 0), B(.22, .35, .22, 0xa5a5a5, 0, -.25, .38), B(.18, .3, .18, 0xa0a0a0, 0, -.55, .44), B(.15, .22, .15, 0x9a9a9a, 0, -.78, .5, .4, 0, 0), B(.07, .07, .3, 0xffffff, -.22, -.25, .35), B(.07, .07, .3, 0xffffff, .22, -.25, .35)); eyes(h, .2, .12, .32); g.add(B(.08, .08, .4, 0x8a8a8a, 0, 1.05, -.9, .5, 0, 0)); return g; },
+  monkey() { const g = G(); g.legs = legs(g, .17, .45, 0x6d4c41, [-.13, .13], [0]); g.add(B(.5, .55, .36, 0x8d5524, 0, .72, 0)); const h = g.add(G(0, 1.2, 0)); g.head = h; h.add(B(.46, .42, .4, 0x8d5524), B(.34, .26, .06, 0xf1c27d, 0, -.05, .2), B(.1, .14, .08, 0xf1c27d, -.27, .02, 0), B(.1, .14, .08, 0xf1c27d, .27, .02, 0)); eyes(h, .08, .03, .235, .06); g.arms = [g.add(B(.13, .6, .13, 0x8d5524, -.33, .7, .05, 0, 0, .25)), g.add(B(.13, .6, .13, 0x8d5524, .33, .7, .05, 0, 0, -.25))]; g.add(B(.08, .08, .35, 0x6d4c41, 0, .55, -.3), B(.08, .35, .08, 0x6d4c41, 0, .75, -.45), B(.08, .08, .2, 0x6d4c41, 0, .92, -.38)); return g; },
+  lion() { const g = G(); g.legs = legs(g, .2, .5, 0xd4952f, [-.22, .22], [-.4, .4]); g.add(B(.7, .55, 1.3, 0xe0a33b, 0, .75, 0)); const h = g.add(G(0, 1.05, .78)); g.head = h; h.add(B(.9, .9, .3, 0x9c5a1c, 0, 0, -.12), B(.55, .55, .45, 0xe8b04b, 0, 0, .1), B(.22, .14, .1, 0x5d4037, 0, -.04, .36), B(.1, .12, .1, 0xe8b04b, -.2, .32, 0), B(.1, .12, .1, 0xe8b04b, .2, .32, 0)); eyes(h, .13, .1, .33); g.tail = g.add(G(0, .9, -.65)); g.tail.add(B(.07, .07, .55, 0xd4952f, 0, 0, -.25, .4, 0, 0), B(.16, .16, .16, 0x9c5a1c, 0, -.2, -.52)); return g; },
+  cow() { const g = G(); g.legs = legs(g, .22, .55, 0xffffff, [-.26, .26], [-.45, .45]); g.add(B(.8, .7, 1.4, 0xfafafa, 0, .9, 0), B(.02, .35, .45, 0x222222, .41, .95, .1), B(.02, .3, .35, 0x222222, -.41, .9, -.3), B(.45, .02, .4, 0x222222, -.1, 1.26, -.2)); const h = g.add(G(0, 1.15, .85)); g.head = h; h.add(B(.5, .5, .5, 0xfafafa), B(.46, .22, .14, 0xf8bbd0, 0, -.15, .28), B(.08, .18, .08, 0xeeeeee, -.2, .32, 0, 0, 0, .4), B(.08, .18, .08, 0xeeeeee, .2, .32, 0, 0, 0, -.4), B(.16, .1, .06, 0x222222, -.3, .12, 0), B(.16, .1, .06, 0x222222, .3, .12, 0)); eyes(h, .13, .08, .26); g.add(CY(.08, .1, 0xf8bbd0, 0, .5, .1)); return g; },
+  giraffe() { const g = G(); g.legs = legs(g, .17, 1.15, 0xf4c542, [-.2, .2], [-.38, .38]); g.add(B(.6, .6, 1.1, 0xf4c542, 0, 1.4, 0)); for (const [x, y, z] of [[.31, 1.45, .2], [-.31, 1.4, -.2], [.31, 1.35, -.3], [-.31, 1.5, .25], [0, 1.71, 0]]) g.add(B(x ? .02 : .3, x ? .22 : .02, .22, 0x8d5524, x, y, z)); const n = g.add(G(0, 1.6, .4)); g.head = n; n.r[0] = .25; n.add(B(.28, 1.3, .28, 0xf4c542, 0, .6, 0), B(.29, .2, .15, 0x8d5524, 0, .5, .08), B(.29, .2, .15, 0x8d5524, 0, .95, .08), B(.32, .32, .55, 0xf4c542, 0, 1.3, .15), B(.06, .2, .06, 0x6d4c41, -.09, 1.55, 0), B(.06, .2, .06, 0x6d4c41, .09, 1.55, 0), B(.2, .14, .1, 0xd7a93a, 0, 1.22, .44)); eyes(n, .17, 1.38, .25); n.ch.slice(-2).forEach(e => { e.s[0] = .02; e.s[2] = .08; }); return g; },
+  dolphin() { const g = G(); const b = g.add(G(0, .5, 0)); g.body = b; b.add(SP(.4, 0x5c8fb8, 0, 0, 0, .8, .7, 2), SP(.3, 0xdbe9f4, 0, -.1, .1, .8, .5, 1.8), B(.13, .12, .3, 0x5c8fb8, 0, -.05, .9), B(.06, .38, .32, 0x4a7aa0, 0, .3, -.05, -.6, 0, 0), B(.65, .05, .25, 0x4a7aa0, 0, 0, -.9), B(.35, .05, .2, 0x4a7aa0, 0, -.2, .3, 0, 0, .4)); eyes(b, .3, .05, .55, .06); b.ch.slice(-2).forEach(e => { e.s = [.02, .06, .06]; }); return g; },
+  snake() { const g = G(); g.seg = []; for (let i = 0; i < 8; i++) g.seg.push(g.add(B(.22, .2, .28, i % 2 ? 0x43a047 : 0x66bb6a, 0, .12, -.9 + i * .24))); const h = g.add(G(0, .2, 1.1)); g.head = h; h.add(B(.32, .24, .34, 0x2e7d32), B(.04, .02, .2, 0xe53935, 0, -.05, .25)); eyes(h, .1, .08, .175, .06); return g; },
+  crocodile() { const g = G(); g.legs = legs(g, .16, .2, 0x2e7d32, [-.33, .33], [-.35, .35]); g.add(B(.6, .32, 1.3, 0x388e3c, 0, .33, 0)); for (let i = 0; i < 5; i++) g.add(B(.1, .08, .1, 0x1b5e20, 0, .52, -.5 + i * .25)); g.tail = g.add(G(0, .3, -.65)); g.tail.add(B(.4, .25, .5, 0x388e3c, 0, 0, -.25), B(.26, .18, .5, 0x388e3c, 0, 0, -.7), B(.14, .12, .4, 0x388e3c, 0, 0, -1.1)); const h = g.add(G(0, .35, .7)); g.head = h; h.add(B(.46, .3, .4, 0x43a047), B(.36, .14, .65, 0x43a047, 0, -.05, .5), B(.36, .1, .6, 0x2e7d32, 0, -.15, .48), B(.12, .12, .12, 0x2e7d32, -.14, .2, .05), B(.12, .12, .12, 0x2e7d32, .14, .2, .05)); for (let i = 0; i < 4; i++) h.add(B(.38, .05, .04, 0xffffff, 0, -.1, .3 + i * .15)); eyes(h, .14, .22, .115, .05); return g; },
+  turtle() { const g = G(); g.legs = legs(g, .18, .18, 0x9ccc65, [-.32, .32], [-.3, .3]); g.add(SP(.5, 0x6d8b3a, 0, .3, 0, 1, .55, 1.15), CY(.5, .08, 0x8bc34a, 0, .2, 0)); g.ch[g.ch.length - 1].s = [1.05, .08, 1.2]; for (const [x, z] of [[0, 0], [.2, .22], [-.2, .22], [.2, -.22], [-.2, -.22]]) g.add(B(.18, .06, .18, 0x4e6b26, x, .55 - (x ? .04 : 0), z)); const h = g.add(G(0, .26, .62)); g.head = h; h.add(B(.22, .2, .3, 0x9ccc65)); eyes(h, .07, .04, .155, .05); return g; },
+  frog() { const g = G(); g.add(B(.62, .34, .62, 0x66bb6a, 0, .3, 0), B(.5, .08, .5, 0xc5e1a5, 0, .14, .05), B(.22, .14, .48, 0x4caf50, -.38, .12, -.1), B(.22, .14, .48, 0x4caf50, .38, .12, -.1), B(.12, .2, .12, 0x4caf50, -.22, .12, .26), B(.12, .2, .12, 0x4caf50, .22, .12, .26)); for (const x of [-.16, .16]) g.add(SP(.11, 0xffffff, x, .5, .2), B(.07, .09, .02, 0x111111, x, .51, .3)); g.add(B(.36, .03, .02, 0x2e7d32, 0, .3, .315)); return g; },
+  salamander() { const g = G(); g.legs = legs(g, .1, .14, 0xff7043, [-.17, .17], [-.25, .25]); g.add(B(.28, .18, .8, 0xff7043, 0, .2, 0)); for (const [x, z] of [[-.08, .2], [.08, -.1], [-.07, -.3], [.06, .3]]) g.add(B(.08, .02, .08, 0x212121, x, .3, z)); const h = g.add(G(0, .22, .52)); g.head = h; h.add(B(.3, .16, .28, 0xff7043)); eyes(h, .09, .05, .145, .05); g.tail = g.add(G(0, .2, -.4)); g.tail.add(B(.16, .12, .4, 0xff7043, 0, 0, -.2), B(.1, .08, .35, 0xff8a65, 0, 0, -.55)); return g; },
+  duck() { const g = G(); g.add(B(.08, .25, .08, 0xff9800, -.12, .12, 0), B(.08, .25, .08, 0xff9800, .12, .12, 0), B(.16, .03, .2, 0xff9800, -.12, .01, .06), B(.16, .03, .2, 0xff9800, .12, .01, .06), SP(.32, 0xfafafa, 0, .45, 0, 1, .85, 1.3), B(.2, .1, .2, 0xfafafa, 0, .55, -.42, .5, 0, 0)); g.wings = [g.add(B(.06, .22, .45, 0xeeeeee, -.3, .48, -.02)), g.add(B(.06, .22, .45, 0xeeeeee, .3, .48, -.02))]; const h = g.add(G(0, .82, .28)); g.head = h; h.add(SP(.2, 0xfafafa), B(.2, .07, .2, 0xff9800, 0, -.03, .22)); eyes(h, .1, .05, .19, .05); h.ch.slice(-2).forEach(e => e.s = [.02, .05, .05]); return g; },
+  eagle() { const g = G(); g.add(B(.08, .25, .08, 0xfbc02d, -.1, .12, 0), B(.08, .25, .08, 0xfbc02d, .1, .12, 0), B(.4, .55, .45, 0x5d4037, 0, .5, 0), B(.32, .06, .35, 0x4e342e, 0, .32, -.32, .5, 0, 0)); g.wings = []; for (const sx of [-1, 1]) { const w = g.add(G(sx * .2, .65, 0)); w.add(B(.9, .07, .42, 0x4e342e, sx * .45, 0, 0), B(.3, .05, .3, 0x3e2723, sx * .85, -.02, -.05)); g.wings.push(w); } const h = g.add(G(0, .9, .12)); g.head = h; h.add(B(.32, .3, .32, 0xffffff), B(.1, .12, .16, 0xfbc02d, 0, -.04, .22), B(.1, .05, .06, 0xfbc02d, 0, -.11, .27)); eyes(h, .1, .05, .165, .05); return g; },
+};
+
+// ---------- misc props ----------
+function makeCoin() { const g = G(); g.add(CY(.42, .1, 0xffc107, 0, 0, 0, Math.PI / 2, 0, 0), CY(.3, .12, 0xffa000, 0, 0, 0, Math.PI / 2, 0, 0), B(.08, .3, .14, 0xffe082, 0, 0, 0)); g.ch.forEach(n => n.em = .25); return g; }
+function makeKey(col) { const g = G(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; g.add(B(.14, .14, .14, col, Math.cos(a) * .28, .55 + Math.sin(a) * .28, 0)); } g.add(B(.14, .85, .14, col, 0, -.05, 0), B(.3, .12, .14, col, .13, -.35, 0), B(.22, .12, .14, col, .1, -.12, 0), B(.18, .18, .18, 0xffffff, 0, .55, 0)); g.ch.forEach(n => n.em = .45); return g; }
+function makeGem(col) { const g = G(); g.add(B(.5, .5, .5, col, 0, 0, 0, Math.PI / 4, 0, Math.PI / 4)); g.em = .5; return g; }
+function makeTree(x, z, s = 1, kind = 0) {
+  const g = G(x, 0, z); const leaf = [0x43a047, 0x2e7d32, 0x66bb6a, 0x558b2f][kind % 4];
+  g.add(B(.7 * s, 2.6 * s, .7 * s, 0x8d6e63, 0, 1.3 * s, 0), B(2.8 * s, 1.8 * s, 2.8 * s, leaf, 0, 3.1 * s, 0), B(2 * s, 1.2 * s, 2 * s, leaf, .2 * s, 4.3 * s, -.1 * s), B(1.6 * s, 1 * s, 1.6 * s, 0x81c784, -.9 * s, 2.8 * s, .9 * s));
+  return g;
+}
+function makeCloud(x, y, z, s) { const g = G(x, y, z); g.add(B(6 * s, 1.6 * s, 3.2 * s, 0xffffff), B(3.5 * s, 1.4 * s, 2.6 * s, 0xffffff, -1.5 * s, .9 * s, 0), B(3 * s, 1.2 * s, 2.4 * s, 0xffffff, 1.6 * s, .7 * s, .3 * s)); g.em = .35; return g; }
+function makeArrow() { const g = G(); const a = g.add(G()); a.add(B(.22, .08, .9, 0xffeb3b, 0, 0, 0), B(.22, .08, .6, 0xffeb3b, -.2, 0, .35, 0, -.8, 0), B(.22, .08, .6, 0xffeb3b, .2, 0, .35, 0, .8, 0)); g.em = .7; g.a = .9; return g; }
+
+// ================= MATERI & BANK SOAL (dari kisi-kisi AAS Kelas 6) =================
+const VEG = [
+  ['corn', 'Corn', 'Jagung', 'Corn is yellow. It tastes sweet.', 'Jagung berwarna kuning dan rasanya manis.'],
+  ['cucumber', 'Cucumber', 'Timun', 'It is green outside and white inside. It is long and watery.', 'Hijau di luar, putih di dalam, panjang dan berair.'],
+  ['lettuce', 'Lettuce', 'Selada', 'It has wavy green leaves.', 'Daunnya hijau dan bergelombang.'],
+  ['bittermelon', 'Bitter melon', 'Pare', 'It is green. It tastes bitter.', 'Warnanya hijau dan rasanya pahit.'],
+  ['cabbage', 'Cabbage', 'Kubis / kol', 'It is round. It has many green leaves.', 'Bentuknya bulat dan daunnya banyak.'],
+  ['pumpkin', 'Pumpkin', 'Labu', 'It has orange skin. It is big and round.', 'Kulitnya oranye, besar dan bulat.'],
+  ['celery', 'Celery', 'Seledri', 'It has long green stems.', 'Batangnya hijau dan panjang.'],
+  ['chilli', 'Chilli', 'Cabai', 'It is red, tiny and long. It tastes spicy.', 'Merah, kecil, panjang, dan pedas.'],
+  ['spinach', 'Spinach', 'Bayam', 'It has soft green leaves.', 'Daunnya hijau dan lembut.'],
+  ['broccoli', 'Broccoli', 'Brokoli', 'It is green. It looks like a small tree.', 'Hijau, bentuknya seperti pohon kecil.'],
+  ['carrot', 'Carrot', 'Wortel', 'It is orange and long.', 'Warnanya oranye dan bentuknya panjang.'],
+  ['turnip', 'Turnip', 'Lobak', 'It is white and round.', 'Warnanya putih dan bentuknya bulat.'],
+];
+const ADJ = [['watery', 'berair'], ['wavy', 'bergelombang'], ['bitter', 'pahit'], ['spicy', 'pedas'], ['sweet', 'manis'], ['tiny', 'kecil sekali'], ['long', 'panjang'], ['round', 'bulat']];
+const HYG = [
+  ['shampoo', 'Shampoo', 'Sampo', 'wash hair', 'mencuci rambut', 'I use shampoo to wash my hair.'],
+  ['soap', 'Soap and water', 'Sabun dan air', 'wash hands / take a bath', 'mencuci tangan / mandi', 'I use soap and water to wash my hands.'],
+  ['toothbrush', 'Toothbrush & toothpaste', 'Sikat gigi & pasta gigi', 'brush teeth', 'menyikat gigi', 'I brush my teeth with a toothbrush and toothpaste.'],
+  ['comb', 'Comb', 'Sisir', 'comb hair', 'menyisir rambut', 'I use a comb to comb my hair.'],
+  ['clipper', 'Nail clipper', 'Pemotong kuku', 'clip nails', 'memotong kuku', 'I use a nail clipper to clip my nails.'],
+];
+const FREQ = [
+  [1, 'Once a day', 'Sekali sehari', 'I take my vitamin once a day.'],
+  [2, 'Twice a day', 'Dua kali sehari', 'I brush my teeth twice a day.'],
+  [3, 'Three times a day', 'Tiga kali sehari', 'I eat three times a day.'],
+];
+const GROUPS = [
+  ['mammal', 'Mammals', 'Mamalia', 'Menyusui anaknya.', 'They feed their babies with milk.', ['elephant', 'monkey', 'lion', 'cow', 'giraffe', 'dolphin'], 0xf39a1e],
+  ['reptile', 'Reptiles', 'Reptil', 'Hewan melata dan kulitnya bersisik.', 'They crawl and have scales.', ['snake', 'crocodile', 'turtle'], 0x43a047],
+  ['amphibian', 'Amphibians', 'Amfibi', 'Hidup di dua alam: air dan darat.', 'They live in water and on land.', ['frog', 'salamander'], 0x29b6f6],
+  ['bird', 'Birds', 'Burung / unggas', 'Memiliki bulu dan paruh.', 'They have feathers and a beak.', ['duck', 'eagle'], 0xab47bc],
+];
+const ANI = { elephant: ['Elephant', 'Gajah'], monkey: ['Monkey', 'Monyet'], lion: ['Lion', 'Singa'], cow: ['Cow', 'Sapi'], giraffe: ['Giraffe', 'Jerapah'], dolphin: ['Dolphin', 'Lumba-lumba'], snake: ['Snake', 'Ular'], crocodile: ['Crocodile', 'Buaya'], turtle: ['Turtle', 'Kura-kura'], frog: ['Frog', 'Katak'], salamander: ['Salamander', 'Salamander'], duck: ['Duck', 'Bebek'], eagle: ['Eagle', 'Elang'] };
+const VERBS = [['go', 'went', 'pergi', 'Bara went to the zoo.'], ['see', 'saw', 'melihat', 'They saw a turtle.'], ['have', 'had', 'punya / makan', 'They had lunch.'], ['learn', 'learned', 'belajar', 'Bara learned about animals.']];
+const TIMEW = [['yesterday', 'kemarin'], ['last weekend', 'akhir pekan lalu'], ['two weeks ago', 'dua minggu yang lalu'], ['last night', 'tadi malam']];
+const STORY = [
+  ['Last weekend, Bara went to the zoo with his family.', 'Akhir pekan lalu, Bara pergi ke kebun binatang bersama keluarganya.', ['went']],
+  ['They saw a turtle, a giraffe, and an eagle.', 'Mereka melihat kura-kura, jerapah, dan elang.', ['saw']],
+  ['At noon, they had lunch under a big tree.', 'Siang hari, mereka makan siang di bawah pohon besar.', ['had']],
+  ['Bara learned a lot about animals.', 'Bara belajar banyak tentang hewan.', ['learned']],
+];
+
+// q item types: mcq {q,img?,o:[..],a:index,why}, match {q,pairs}, spell {q,cue,img?,w,why}, order {q,w:[..],hint}
+const GRP4 = ['Mammal', 'Reptile', 'Amphibian', 'Bird'];
+const ROOMS = [
+  {
+    id: 'r1', no: 1, name: 'Kebun Sayur', en: 'Veggie Garden', col: 0x3fae49, css: '#2f9e44', key: 0x2ecc40, topic: 0,
+    npc: { name: 'Pak Tani Tom', hat: 'straw', shirt: 0xd84315, pants: 0x5d4037, skin: 0xe0ac69 },
+    stations: [
+      { title: 'Tebak Nama Sayur', items: [
+        { t: 'mcq', q: 'Cabai dalam bahasa Inggris adalah ...', o: ['Carrot', 'Chilli', 'Celery', 'Cabbage'], a: 1, why: 'Chilli = cabai. Carrot = wortel, celery = seledri, cabbage = kubis.' },
+        { t: 'mcq', q: 'What is "lettuce" in Bahasa Indonesia?', o: ['Seledri', 'Selada', 'Bayam', 'Kubis'], a: 1, why: 'Lettuce = selada (wavy green leaves). Seledri = celery.' },
+        { t: 'mcq', q: 'Look at the picture. What is it?', img: 'bittermelon', o: ['Cucumber', 'Bitter melon', 'Pumpkin', 'Spinach'], a: 1, why: 'Bitter melon = pare. It is green and it tastes bitter.' },
+      ] },
+      { title: 'Teka-teki Sayur', items: [
+        { t: 'mcq', q: 'It is green outside and white inside. It is long and watery. What is it?', o: ['Corn', 'Cucumber', 'Carrot', 'Chilli'], a: 1, why: 'Cucumber (timun): hijau di luar, putih di dalam, panjang dan berair.' },
+        { t: 'mcq', q: 'It has orange skin. It is big and round. What is it?', o: ['Turnip', 'Lettuce', 'Pumpkin', 'Broccoli'], a: 2, why: 'Pumpkin (labu) has orange skin.' },
+        { t: 'mcq', q: 'It is red, tiny and long. It tastes spicy. What is it?', o: ['Celery', 'Cabbage', 'Corn', 'Chilli'], a: 3, why: 'Chilli (cabai): red, tiny, long, spicy.' },
+      ] },
+      { title: 'Pasangkan Kata', items: [
+        { t: 'match', q: 'Pasangkan nama sayuran dengan artinya!', pairs: [['Spinach', 'Bayam'], ['Broccoli', 'Brokoli'], ['Turnip', 'Lobak'], ['Cabbage', 'Kubis / kol'], ['Carrot', 'Wortel']] },
+      ] },
+      { title: 'Describing Food', items: [
+        { t: 'spell', q: 'Eja dalam bahasa Inggris!', cue: 'Wortel', img: 'carrot', w: 'CARROT', why: 'Carrot = wortel. It is orange and long.' },
+        { t: 'mcq', q: 'Bitter melon tastes ___.', img: 'bittermelon', o: ['sweet', 'bitter', 'salty', 'spicy'], a: 1, why: 'Pare rasanya pahit = bitter.' },
+        { t: 'mcq', q: 'Lettuce ___ wavy green leaves.', o: ['is', 'has', 'tastes', 'are'], a: 1, why: 'Pakai "has" untuk bagian yang dimiliki: It has wavy green leaves.' },
+        { t: 'order', q: 'Susun menjadi kalimat yang benar!', w: ['The', 'pumpkin', 'has', 'orange', 'skin.'], hint: 'Labu itu memiliki kulit berwarna oranye.' },
+      ] },
+    ],
+  },
+  {
+    id: 'r2', no: 2, name: 'Kamar Mandi Ajaib', en: 'Hygiene Room', col: 0x22a7e0, css: '#1c8fcf', key: 0x2196f3, topic: 1,
+    npc: { name: 'Suster Mia', hat: 'nurse', shirt: 0xffffff, pants: 0x4fc3f7, skin: 0xf2c49b, hair: 0x4e342e },
+    stations: [
+      { title: 'Alat Kebersihan', items: [
+        { t: 'mcq', q: 'I use ___ to wash my hair.', o: ['a comb', 'shampoo', 'a nail clipper', 'a toothbrush'], a: 1, why: 'Shampoo = sampo, untuk mencuci rambut (wash hair).' },
+        { t: 'mcq', q: 'Sisir dalam bahasa Inggris adalah ...', o: ['Comb', 'Soap', 'Brush', 'Clipper'], a: 0, why: 'Comb = sisir. We use a comb to comb our hair.' },
+        { t: 'mcq', q: 'What is it? We use it to clip our nails.', img: 'clipper', o: ['Toothpaste', 'Comb', 'Nail clipper', 'Shampoo'], a: 2, why: 'Nail clipper = pemotong kuku (clip nails).' },
+      ] },
+      { title: 'Pasangkan Kegunaan', items: [
+        { t: 'match', q: 'Pasangkan alat kebersihan dengan kegunaannya!', pairs: [['Toothbrush', 'brush teeth'], ['Soap and water', 'wash hands'], ['Shampoo', 'wash hair'], ['Comb', 'comb hair'], ['Nail clipper', 'clip nails']] },
+      ] },
+      { title: 'Seberapa Sering?', items: [
+        { t: 'mcq', q: '"Dua kali sehari" in English is ...', o: ['once a day', 'twice a day', 'three times a day', 'two time a day'], a: 1, why: 'Dua kali sehari = twice a day.' },
+        { t: 'mcq', q: '"Sekali sehari" in English is ...', o: ['one a day', 'twice a day', 'once a day', 'first a day'], a: 2, why: 'Sekali sehari = once a day.' },
+        { t: 'mcq', q: 'We eat ___: breakfast, lunch, and dinner.', o: ['once a day', 'twice a day', 'three times a day', 'four times a day'], a: 2, why: 'Sarapan, makan siang, makan malam = tiga kali sehari = three times a day.' },
+      ] },
+      { title: 'Eja & Susun', items: [
+        { t: 'spell', q: 'Eja kata "dua kali" dengan benar!', cue: 'Dua kali (sehari)', w: 'TWICE', why: 'Ejaan yang benar: T-W-I-C-E. Bukan "twise" atau "twich".' },
+        { t: 'spell', q: 'Eja dalam bahasa Inggris!', cue: 'Sabun', img: 'soap', w: 'SOAP', why: 'Soap = sabun.' },
+        { t: 'order', q: 'Susun menjadi kalimat yang benar!', w: ['I', 'brush', 'my', 'teeth', 'twice', 'a day.'], hint: 'Saya menyikat gigi dua kali sehari.' },
+        { t: 'mcq', q: '"How often do you take a bath?" Jawaban yang tepat adalah ...', o: ['I take a bath with soap.', 'I take a bath twice a day.', 'I take a comb.', 'Yes, I do.'], a: 1, why: '"How often" menanyakan seberapa sering, jadi jawabnya memakai keterangan frekuensi: twice a day.' },
+      ] },
+    ],
+  },
+  {
+    id: 'r3', no: 3, name: 'Kebun Binatang', en: 'Animal Zoo', col: 0xf39a1e, css: '#e8590c', key: 0xff9800, topic: 2,
+    npc: { name: 'Kak Zara', hat: 'safari', shirt: 0x8d9440, pants: 0x6d4c41, skin: 0xc68642, hair: 0x212121 },
+    stations: [
+      { title: 'Kelompokkan Hewan', items: [
+        { t: 'mcq', q: 'Elephant termasuk kelompok ...', img: 'elephant', o: GRP4, a: 0, why: 'Elephant (gajah) menyusui anaknya, jadi termasuk mammal.' },
+        { t: 'mcq', q: 'Crocodile termasuk kelompok ...', img: 'crocodile', o: GRP4, a: 1, why: 'Crocodile (buaya) bersisik dan melata, jadi termasuk reptile.' },
+        { t: 'mcq', q: 'Frog termasuk kelompok ...', img: 'frog', o: GRP4, a: 2, why: 'Frog (katak) hidup di air dan di darat, jadi termasuk amphibian.' },
+        { t: 'mcq', q: 'Eagle termasuk kelompok ...', img: 'eagle', o: GRP4, a: 3, why: 'Eagle (elang) punya bulu dan paruh, jadi termasuk bird.' },
+        { t: 'mcq', q: 'Dolphin termasuk kelompok ...', img: 'dolphin', o: GRP4, a: 0, why: 'Hati-hati! Dolphin hidup di laut, tetapi menyusui anaknya. Jadi dolphin adalah mammal.' },
+        { t: 'mcq', q: 'Turtle termasuk kelompok ...', img: 'turtle', o: GRP4, a: 1, why: 'Turtle (kura-kura) bersisik, jadi termasuk reptile.' },
+      ] },
+      { title: 'Ciri-ciri Hewan', items: [
+        { t: 'mcq', q: 'Animals that feed their babies with milk are ___.', o: ['birds', 'reptiles', 'mammals', 'amphibians'], a: 2, why: 'Mammals = mamalia, menyusui anaknya.' },
+        { t: 'mcq', q: 'A frog can live in water and on land. A frog is an ___.', o: ['amphibian', 'reptile', 'mammal', 'bird'], a: 0, why: 'Hidup di dua alam = amphibian.' },
+        { t: 'mcq', q: 'Birds have ___ and a beak.', o: ['scales', 'feathers', 'fins', 'fur'], a: 1, why: 'Burung punya bulu (feathers) dan paruh (beak).' },
+      ] },
+      { title: 'Nama Hewan', items: [
+        { t: 'match', q: 'Pasangkan nama hewan dengan artinya!', pairs: [['Crocodile', 'Buaya'], ['Turtle', 'Kura-kura'], ['Eagle', 'Elang'], ['Giraffe', 'Jerapah'], ['Snake', 'Ular']] },
+      ] },
+      { title: 'Mana yang Berbeda?', items: [
+        { t: 'mcq', q: 'Which one is NOT a mammal?', o: ['Cow', 'Lion', 'Snake', 'Monkey'], a: 2, why: 'Snake (ular) adalah reptile. Cow, lion, monkey adalah mammals.' },
+        { t: 'mcq', q: 'Which one is a reptile?', o: ['Duck', 'Turtle', 'Frog', 'Giraffe'], a: 1, why: 'Turtle (kura-kura) adalah reptile.' },
+        { t: 'mcq', q: 'A salamander belongs to the group of ___.', img: 'salamander', o: ['mammals', 'birds', 'amphibians', 'reptiles'], a: 2, why: 'Salamander hidup di dua alam, sama seperti frog: amphibians.' },
+      ] },
+    ],
+  },
+  {
+    id: 'r4', no: 4, name: 'Mesin Waktu', en: 'Time Machine', col: 0x8a4fff, css: '#7048e8', key: 0xb388ff, topic: 3,
+    npc: { name: 'Prof. Chrono', hat: 'goggles', shirt: 0xf5f5f5, pants: 0x37474f, skin: 0xf2c49b },
+    stations: [
+      { title: 'Verb 1 ke Verb 2', items: [
+        { t: 'match', q: 'Pasangkan Verb 1 dengan bentuk lampaunya (Verb 2)!', pairs: [['go', 'went'], ['see', 'saw'], ['have', 'had'], ['learn', 'learned']] },
+      ] },
+      { title: 'Lengkapi Kalimat', items: [
+        { t: 'mcq', q: 'Bara ___ to the zoo last weekend.', o: ['go', 'goes', 'went', 'going'], a: 2, why: 'Last weekend = waktu lampau, jadi pakai Verb 2: go → went.' },
+        { t: 'mcq', q: 'They ___ a turtle yesterday.', img: 'turtle', o: ['see', 'saw', 'sees', 'seeing'], a: 1, why: 'Yesterday = kemarin, pakai Verb 2: see → saw.' },
+        { t: 'mcq', q: 'Two weeks ago, we ___ lunch under a big tree.', o: ['have', 'has', 'had', 'having'], a: 2, why: 'Two weeks ago = waktu lampau: have → had.' },
+      ] },
+      { title: 'Eja Verb 2', items: [
+        { t: 'spell', q: 'Bentuk lampau (Verb 2) dari "go" adalah ...', cue: 'go → ?', w: 'WENT', why: 'go → went' },
+        { t: 'spell', q: 'Bentuk lampau (Verb 2) dari "see" adalah ...', cue: 'see → ?', w: 'SAW', why: 'see → saw' },
+        { t: 'spell', q: 'Bentuk lampau (Verb 2) dari "learn" adalah ...', cue: 'learn → ?', w: 'LEARNED', why: 'learn → learned (ditambah -ed)' },
+      ] },
+      { title: 'Cerita Masa Lalu', items: [
+        { t: 'mcq', q: 'Which word shows past time (waktu lampau)?', o: ['tomorrow', 'yesterday', 'now', 'next week'], a: 1, why: 'Yesterday = kemarin, sudah berlalu.' },
+        { t: 'order', q: 'Susun menjadi kalimat yang benar!', w: ['Bara', 'went', 'to', 'the zoo', 'yesterday.'], hint: 'Bara pergi ke kebun binatang kemarin.' },
+        { t: 'mcq', q: 'I ___ English last night.', o: ['learn', 'learned', 'learning', 'learns'], a: 1, why: 'Last night = tadi malam (lampau): learn → learned.' },
+        { t: 'mcq', q: 'Rumus Simple Past Tense adalah ...', o: ['Subjek + Verb 1', 'Subjek + Verb 2', 'Subjek + will + Verb 1', 'Subjek + am/is/are + Verb-ing'], a: 1, why: 'Simple Past Tense: Subjek + Verb 2 (kata kerja bentuk lampau).' },
+      ] },
+    ],
+  },
+];
+const BOSS = [
+  { t: 'mcq', q: '"Wortel" in English is ...', o: ['Carrot', 'Corn', 'Celery', 'Cabbage'], a: 0, why: 'Wortel = carrot.' },
+  { t: 'mcq', q: 'It has wavy green leaves. What is it?', o: ['Pumpkin', 'Lettuce', 'Chilli', 'Corn'], a: 1, why: 'Lettuce (selada) has wavy green leaves.' },
+  { t: 'mcq', q: 'I use a toothbrush and toothpaste to ___.', o: ['wash my hair', 'brush my teeth', 'clip my nails', 'comb my hair'], a: 1, why: 'Toothbrush & toothpaste untuk brush teeth.' },
+  { t: 'mcq', q: 'Ejaan yang benar untuk "dua kali" adalah ...', o: ['twise', 'twich', 'twice', 'twaice'], a: 2, why: 'T-W-I-C-E: twice.' },
+  { t: 'mcq', q: 'A crocodile is a ___.', o: ['mammal', 'bird', 'reptile', 'amphibian'], a: 2, why: 'Crocodile bersisik: reptile.' },
+  { t: 'mcq', q: 'An animal with feathers and a beak is a ___.', o: ['bird', 'mammal', 'reptile', 'amphibian'], a: 0, why: 'Bulu dan paruh = bird.' },
+  { t: 'mcq', q: 'Last weekend, they ___ an eagle at the zoo.', o: ['see', 'saw', 'sees', 'seeing'], a: 1, why: 'Last weekend → Verb 2: saw.' },
+  { t: 'mcq', q: 'Yesterday, Bara ___ about animals.', o: ['learn', 'learns', 'learning', 'learned'], a: 3, why: 'Yesterday → Verb 2: learned.' },
+];
+const TOPICS = ['Vegetables', 'Personal Hygiene', 'Animals', 'Past Tense'];
+
+// ================= WORLD =================
+const W = { solids: [], dyn: [], anims: [], inter: [], labels: [], coins: [], doors: {}, keys: {}, stations: [], parts: [] };
+const SB = new Batch();
+const TMP = new F32(16);
+function solid(x0, x1, z0, z1, y1, cam) { const s = { x0, x1, z0, z1, y1, on: true, cam: !!cam }; W.solids.push(s); return s; }
+function box(x, y, z, w, h, d, c, col) {
+  SB.addGeo('box', hex(c), trs(TMP, [x, y, z], [0, 0, 0], [w, h, d]));
+  if (col) return solid(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + h / 2, col === 'cam');
+}
+function cyl(x, y, z, r, h, c, col) { SB.addGeo('cyl', hex(c), trs(TMP, [x, y, z], [0, 0, 0], [r * 2, h, r * 2])); if (col) return solid(x - r * .8, x + r * .8, z - r * .8, z + r * .8, y + h / 2); }
+function bake(n, x, y, z, ry = 0) { n.p = [x, y, z]; n.r[1] = ry; SB.node(n); }
+let BA = null;
+function dyn(n, cull = 70) { n.cull = cull; if (BA) n.area = BA; W.dyn.push(n); return n; }
+function label(html, pos, cls, area, maxD = 26) { const el = document.createElement('div'); el.className = 'lab ' + cls; el.innerHTML = html; document.getElementById('labels').appendChild(el); const L = { el, pos, area, maxD, on: true }; W.labels.push(L); return L; }
+function inter(o) { W.inter.push(o); return o; }
+const segs = (a, b, gaps) => { gaps = (gaps || []).slice().sort((p, q) => p[0] - q[0]); const o = []; let c = a; for (const g of gaps) { if (g[0] > c) o.push([c, g[0]]); c = Math.max(c, g[1]); } if (b > c) o.push([c, b]); return o; };
+const WT = .6;
+function wallRun(ax, f, a, b, gaps, h, c, trim, base) {
+  for (const [s, e] of segs(a, b, gaps)) {
+    const L = e - s, m = (s + e) / 2;
+    if (ax === 'x') { box(m, h / 2, f, L, h, WT, c, 'cam'); box(m, h + .15, f, L + .1, .3, WT + .2, trim); box(m, .3, f, L, .6, WT + .12, base); }
+    else { box(f, h / 2, m, WT, h, L, c, 'cam'); box(f, h + .15, m, WT + .2, .3, L + .1, trim); box(f, .3, m, WT + .12, .6, L, base); }
+  }
+}
+function rectWalls(x0, x1, z0, z1, h, c, trim, base, g = {}) {
+  const t = WT / 2;
+  wallRun('x', z0, x0 - t, x1 + t, g.N, h, c, trim, base); wallRun('x', z1, x0 - t, x1 + t, g.S, h, c, trim, base);
+  wallRun('z', x0, z0 + t, z1 - t, g.W, h, c, trim, base); wallRun('z', x1, z0 + t, z1 - t, g.E, h, c, trim, base);
+}
+function tiles(x0, x1, z0, z1, s, c1, c2) { let i = 0; for (let x = x0; x < x1 - .01; x += s) { let j = 0; for (let z = z0; z < z1 - .01; z += s) { const w = Math.min(s, x1 - x), d = Math.min(s, z1 - z); box(x + w / 2, -.05, z + d / 2, w, .1, d, (i + j) % 2 ? c1 : c2); j++; } i++; } }
+let SEED = 7; const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
+
+// room geometry
+const RG = { r1: { cx: -12, cz: -32, f: 1 }, r2: { cx: 12, cz: -32, f: 1 }, r3: { cx: -12, cz: 32, f: -1 }, r4: { cx: 12, cz: 32, f: -1 } };
+ROOMS.forEach(R => Object.assign(R, RG[R.id]));
+const DOORPOS = { r1: [-12, -16], r2: [12, -16], r3: [-12, 16], r4: [12, 16], fin: [22, 0] };
+const rp = (R, lx, lz) => [R.cx + R.f * lx, R.cz + R.f * lz];
+const rbox = (R, lx, y, lz, w, h, d, c, col) => box(R.cx + R.f * lx, y, R.cz + R.f * lz, w, h, d, c, col);
+const ryaw = (R, a = 0) => a + (R.f < 0 ? Math.PI : 0);
+function areaAt(x, z) { if (x > 22.3) return 'fin'; if (z < -16.2) return x < 0 ? 'r1' : 'r2'; if (z > 16.2) return x < 0 ? 'r3' : 'r4'; return 'hub'; }
+
+function makeDoor(id, x, z, ax, w, col, h = 4.3) {
+  const g = dyn(G(x, 0, z), 90), pan = g.add(G());
+  const W2 = ax === 'x' ? [w, .35] : [.35, w];
+  pan.add(B(W2[0], h, W2[1], col, 0, h / 2, 0));
+  for (let i = 1; i < 5; i++) pan.add(B(W2[0] + .02, .12, W2[1] + .04, 0x263238, 0, i * h / 5, 0));
+  pan.add(B(ax === 'x' ? .9 : .5, 1.1, ax === 'x' ? .5 : .9, 0xffc107, 0, 2.1, 0), B(ax === 'x' ? .5 : .55, .5, ax === 'x' ? .55 : .5, 0x263238, 0, 2.6, 0));
+  pan.ch[pan.ch.length - 2].em = .3;
+  const s = ax === 'x' ? solid(x - w / 2, x + w / 2, z - .3, z + .3, 5, true) : solid(x - .3, x + .3, z - w / 2, z + w / 2, 5, true);
+  // frame
+  const fc = col;
+  if (ax === 'x') { box(x - w / 2 - .25, (h + .6) / 2, z, .5, h + .6, .9, fc); box(x + w / 2 + .25, (h + .6) / 2, z, .5, h + .6, .9, fc); box(x, h + .45, z, w + 1, .5, .9, fc); }
+  else { box(x, (h + .6) / 2, z - w / 2 - .25, .9, h + .6, .5, fc); box(x, (h + .6) / 2, z + w / 2 + .25, .9, h + .6, .5, fc); box(x, h + .45, z, .9, .5, w + 1, fc); }
+  const d = { g, pan, s, open: false, k: 1, h }; W.doors[id] = d; return d;
+}
+
+function buildWorld() {
+  // ---- outside ground, trees, clouds
+  box(13, -.22, 0, 400, .2, 400, 0x7cc860);
+  for (let i = 0; i < 70; i++) {
+    let x, z; do { x = -70 + rnd() * 155; z = -80 + rnd() * 160; } while (x > -27 && x < 53 && z > -47 && z < 47);
+    SB.node(makeTree(x, z, .9 + rnd() * .8, i));
+  }
+  for (let i = 0; i < 14; i++) { const c = dyn(makeCloud(-90 + rnd() * 200, 26 + rnd() * 14, -90 + rnd() * 180, .8 + rnd() * 1.2), 999); c.spd = .6 + rnd(); }
+  W.anims.push((t, dt) => { for (const c of W.dyn) if (c.spd) { c.p[0] += c.spd * dt; if (c.p[0] > 120) c.p[0] = -100; } });
+
+  buildHub(); ROOMS.forEach(buildRoom); buildFinal();
+}
+
+// ---------------- HUB ----------------
+function buildHub() {
+  tiles(-22, 22, -16, 16, 4, 0xe9e5dc, 0xd9d3c7);
+  for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; box(Math.cos(t) * 4.2, -.04, Math.sin(t) * 4.2, 1.2, .1, 1.2, a % 2 ? 0xf2a65a : 0xe76f51); }
+  rectWalls(-22, 22, -16, 16, 5, 0xf6f1e7, 0xe63b2e, 0xb8b0a0, { N: [[-14, -10], [10, 14]], S: [[-14, -10], [10, 14]], E: [[-2.5, 2.5]] });
+  // corridors
+  for (const R of ROOMS) {
+    const z0 = R.f > 0 ? -22 : 16, z1 = R.f > 0 ? -16 : 22;
+    box(R.cx, -.05, (z0 + z1) / 2, 4, .1, 6, 0xc08a52); for (let i = 0; i < 6; i++) box(R.cx, -.04, z0 + .5 + i, 4, .1, .06, 0x8d5e33);
+    wallRun('z', R.cx - 2, z0, z1, [], 4.5, 0xf6f1e7, R.col, 0xb8b0a0); wallRun('z', R.cx + 2, z0, z1, [], 4.5, 0xf6f1e7, R.col, 0xb8b0a0);
+  }
+  box(25, -.05, 0, 6, .1, 5, 0xc9a227); wallRun('x', -2.5, 22, 28, [], 5, 0xf6f1e7, 0xffc51a, 0xb8b0a0); wallRun('x', 2.5, 22, 28, [], 5, 0xf6f1e7, 0xffc51a, 0xb8b0a0);
+  // doors + signs
+  for (const R of ROOMS) {
+    const [dx, dz] = DOORPOS[R.id]; makeDoor(R.id, dx, dz, 'x', 4, R.col);
+    label(`<b>RUANG ${R.no}</b><span>${R.name}</span><i class="lk" data-door="${R.id}">Terkunci</i>`, [dx, 5.9, dz], 'sign', 'hub', 34).el.style.setProperty('--c', R.css);
+  }
+  const gate = makeDoor('gate', 22, 0, 'z', 5, 0xffb300, 4.8);
+  label('<b>GERBANG KELUAR</b><span>Butuh 4 kunci</span>', [22, 6.6, 0], 'sign gold', 'hub', 40);
+  box(21.62, 2.2, -4.2, .12, 3.6, 1.3, 0x5d4037); label('<b>4 KUNCI</b>', [21.4, 4.4, -4.2], 'tip', 'hub', 18);
+  W.sockets = ROOMS.map((R, i) => { const g = dyn(G(21.45, 3.3 - i * .75, -4.2)); g.add(B(.25, .5, .5, 0x555555)); g.col = R.key; return g; });
+  inter({ x: 20.5, z: -1.6, r: 3.8, area: 'hub', verb: 'Pasang kunci', kind: 'gate', ok: () => !W.doors.gate.open });
+  // fountain
+  cyl(0, .35, 0, 2.7, .7, 0xbfb6a6); solid(-2.4, 2.4, -2.4, 2.4, .7);
+  const water = dyn(G(0, .66, 0)); water.add(CY(2.35, .1, 0x4fc3f7)); water.a = .75; water.em = .2;
+  cyl(0, 1.5, 0, .45, 2, 0xd7cfc0, true); cyl(0, 2.6, 0, 1.2, .3, 0xbfb6a6); solid(-.5, .5, -.5, .5, 2.75);
+  const spray = dyn(G(0, 0, 0)); for (let i = 0; i < 10; i++) { const d = spray.add(SP(.12, 0x81d4fa)); d.ph = i / 10; } spray.a = .8; spray.em = .3;
+  W.anims.push(t => { spray.ch.forEach((d, i) => { const k = (t * .6 + d.ph) % 1, a = i / 10 * Math.PI * 2; d.p = [Math.cos(a) * (.4 + k * 1.6), 2.9 + Math.sin(k * Math.PI) * .9 - k * 2.2, Math.sin(a) * (.4 + k * 1.6)]; }); });
+  // obby ring
+  const rainbow = [0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x00acc1, 0x1e88e5, 0x5e35b1, 0xd81b60, 0xf4511e, 0x7cb342];
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI * .62 + i / 10 * Math.PI * 2, x = Math.cos(a) * 7.2, z = Math.sin(a) * 7.2, h = .75 + i * .42;
+    box(x, h / 2, z, 1.9, h, 1.9, rainbow[i], true); box(x, h + .04, z, 2, .08, 2, 0xffffff);
+    addCoin(x, h + 1.1, z, 'hub', i === 9 ? 5 : 1);
+  }
+  label('<b>PARKOUR BONUS</b><span>Lompat naik untuk koin!</span>', [Math.cos(Math.PI * .62) * 7.2, 2.8, Math.sin(Math.PI * .62) * 7.2], 'tip', 'hub', 22);
+  // decor
+  for (const [x, z] of [[-19.5, -13.5], [19.5, -13.5], [-19.5, 13.5], [19.5, 13.5]]) { box(x, .45, z, 2.4, .9, 2.4, 0x8d6e63, true); const t = makeTree(0, 0, .7, 2); t.p = [x, .9, z]; SB.node(t); }
+  for (const [x, z] of [[-5.5, -14.6], [5.5, -14.6], [-5.5, 14.6], [5.5, 14.6], [-20.6, -6], [-20.6, 6]]) { cyl(x, 1.6, z, .12, 3.2, 0x37474f, true); box(x, 3.4, z, .55, .55, .55, 0xfff59d * 1, false); }
+  for (const [x, z, r] of [[-17, -9, 0], [-17, 9, 0], [17, -9, 0], [17, 9, 0]]) { box(x, .45, z, 2.6, .12, .8, 0xa1887f, true); box(x, .22, z - .3, .2, .45, .2, 0x5d4037); box(x, .22, z + .3, .2, .45, .2, 0x5d4037); box(x, .8, z + .35, 2.6, .6, .12, 0xa1887f); }
+  for (let i = 0; i < 6; i++) { const x = -21.6, z = -12 + i * 4.8; box(x + .35, 2.6, z, .1, 1.6, 1.2, [0xe63b2e, 0x1e88e5, 0xfdd835, 0x43a047, 0x8e24aa, 0xfb8c00][i]); }
+  label('<b>ENGLISH ESCAPE</b><span>dibuat oleh Khansa Ismi Tsabitah</span>', [-21.2, 4.7, 0], 'tip', 'hub', 34);
+  // guide NPC
+  const lexi = makeNPC({ name: 'Kak Lexi', hat: 'headset', shirt: 0xff7043, pants: 0x283593, skin: 0xd8a47f, hair: 0x3e2723 }, -11.2, 2.8, -2.2, 'hub');
+  inter({ x: -11.2, z: 2.8, r: 3, area: 'hub', verb: 'Bicara', kind: 'lexi', npc: lexi });
+  W.lexi = lexi;
+  for (const [x, z] of [[-8, -11], [8, 11], [-8, 11], [8, -11], [18, -5], [18, 5]]) addCoin(x, 1, z, 'hub');
+}
+
+function makeNPC(o, x, z, yaw, area) {
+  const av = makeAvatar(o); av.root.p = [x, 0, z]; av.root.r[1] = yaw; dyn(av.root, 60);
+  solid(x - .6, x + .6, z - .6, z + .6, 3);
+  const L = label(`<b>${o.name}</b><em>!</em>`, [x, 3.5, z], 'npc', area, 22);
+  const n = { av, x, z, L, yaw, talked: false };
+  W.anims.push((t, dt) => { const near = Math.hypot(P.x - x, P.z - z) < 4.5; if (near) { const want = Math.atan2(P.x - x, P.z - z); av.root.r[1] += wrapA(want - av.root.r[1]) * Math.min(1, dt * 4); } animAvatar(av, dt, 0, false, near && !n.talked ? 'wave' : null); });
+  return n;
+}
+function addCoin(x, y, z, area, val = 1) {
+  const c = dyn(makeCoin(), 36); c.p = [x, y, z]; if (val > 1) { c.s = [1.6, 1.6, 1.6]; c.ch.forEach(n => n.setColor(n.c[0] > .9 && n.c[1] > .8 ? 0xffeb3b : 0xff6f00)); }
+  W.coins.push({ n: c, x, y, z, area, val, got: false, base: y });
+}
+
+// ---------------- ROOMS ----------------
+const THEME = {
+  r1: { wall: 0xd09a5d, trim: 0x7a4a24, base: 0x6d4c2f, f1: 0x8bc34a, f2: 0x7cb342 },
+  r2: { wall: 0xc8eefa, trim: 0x1c8fcf, base: 0x90caf9, f1: 0xffffff, f2: 0xb3e5fc },
+  r3: { wall: 0xe3c18f, trim: 0xe8590c, base: 0xa1887f, f1: 0x9ccc65, f2: 0x8bc34a },
+  r4: { wall: 0x2d1b5e, trim: 0x9c6bff, base: 0x1a0f3a, f1: 0x3a2475, f2: 0x2f1d63 },
+};
+function buildRoom(R) {
+  BA = R.id;
+  const T = THEME[R.id], x0 = R.cx - 10, x1 = R.cx + 10, z0 = R.cz - 10, z1 = R.cz + 10;
+  tiles(x0, x1, z0, z1, R.id === 'r2' ? 2 : 4, T.f1, T.f2);
+  const gap = [[R.cx - 2, R.cx + 2]]; rectWalls(x0, x1, z0, z1, 4.5, T.wall, T.trim, T.base, R.f > 0 ? { S: gap } : { N: gap });
+  label(`<b>${R.name}</b><span>${R.en}</span>`, (() => { const p = rp(R, 0, 9.2); return [p[0], 6.4, p[1]]; })(), 'sign room', R.id, 40).el.style.setProperty('--c', R.css);
+  // NPC
+  const [nx, nz] = rp(R, -3.6, 7.2);
+  R.npcObj = makeNPC(R.npc, nx, nz, ryaw(R, 0), R.id);
+  inter({ x: nx, z: nz, r: 3, area: R.id, verb: 'Pelajari materi', kind: 'npc', R });
+  // stations
+  R.stations.forEach((S, i) => {
+    const [lx, lz] = [[-7.8, -7.8], [7.8, -7.8], [-7.8, 4.8], [7.8, 4.8]][i]; const [x, z] = rp(R, lx, lz);
+    box(x, .5, z, 1.3, 1, 1.3, T.trim, true); box(x, 1.05, z, 1.6, .12, 1.6, 0xffffff); box(x, .06, z, 2.4, .12, 2.4, 0xffd54f);
+    const gem = dyn(makeGem(R.col)); gem.p = [x, 2, z];
+    Object.assign(S, { R, i, x, z, gem, solved: false });
+    S.L = label(`<em>${i + 1}</em><b>${S.title}</b>`, [x, 3, z], 'station', R.id, 20); S.L.el.style.setProperty('--c', R.css);
+    W.stations.push(S);
+    inter({ x, z, r: 2.4, area: R.id, verb: 'Kerjakan', kind: 'station', S, ok: () => !S.solved });
+  });
+  // key pedestal
+  const [kx, kz] = rp(R, 0, -8.3); box(kx, .4, kz, 1.6, .8, 1.6, 0x455a64, true); box(kx, .85, kz, 1.9, .1, 1.9, 0xffd54f);
+  const key = dyn(makeKey(R.key)); key.p = [kx, 0, kz]; key.v = false;
+  const beam = dyn(G(kx, 3, kz)); beam.add(CY(.7, 6, R.key)); beam.a = .28; beam.em = 1; beam.v = false;
+  W.keys[R.id] = { n: key, beam, x: kx, z: kz, state: 0, t: 0 };
+  // coins
+  for (const [lx, lz] of [[-8.6, 0], [8.6, -2], [0, 5.5], [-6, 8.8], [6.5, 8.8]]) { const [x, z] = rp(R, lx, lz); addCoin(x, 1, z, R.id); }
+  ({ r1: roomVeg, r2: roomHyg, r3: roomZoo, r4: roomTime })[R.id](R);
+  BA = null;
+}
+function showItem(R, lx, lz, model, y, info, r = 1.7, spin = true) {
+  const [x, z] = rp(R, lx, lz); const g = dyn(G(x, y, z), 30); g.add(model); g.r[1] = ryaw(R);
+  if (spin) W.anims.push(t => { model.r[1] = Math.sin(t * .8 + x) * .6; model.p[1] = Math.sin(t * 2 + z) * .06; });
+  inter(Object.assign({ x, z, r, area: R.id, verb: 'Lihat', kind: 'info' }, info));
+  return g;
+}
+function roomVeg(R) {
+  VEG.forEach((v, i) => {
+    const lx = [-5.4, -1.8, 1.8, 5.4][i % 4], lz = [-5.2, -1.8, 1.6][Math.floor(i / 4)]; const [x, z] = rp(R, lx, lz);
+    box(x, .35, z, 1.3, .7, 1.3, 0xa0703c, true); box(x, .72, z, 1.4, .08, 1.4, 0x7a4a24); for (const o of [-.4, 0, .4]) box(x + o, .36, z + .66, .3, .5, .04, 0x8d5e33);
+    const m = VEGM[v[0]](); m.s = [1.1, 1.1, 1.1];
+    showItem(R, lx, lz, m, .76, { info: { type: 'veg', i } });
+    label(v[1], [x, 2.2, z], 'item', R.id, 12);
+  });
+  // garden beds + fence
+  for (const lz of [-9, 9.2]) for (let k = 0; k < 4; k++) { const lx = -6 + k * 4; if (lz > 0 && Math.abs(lx) < 4) continue; rbox(R, lx, .2, lz, 3, .4, .9, 0x6d4c2f); for (let j = 0; j < 4; j++) rbox(R, lx - 1.1 + j * .75, .6, lz, .25, .5, .25, 0x66bb6a); }
+  for (let k = 0; k < 9; k++) { const [x, z] = rp(R, -9.4, -8 + k * 2); box(x, 1.2, z, .3, 2.4, .3, 0xe0a800); box(x, 2.3, z, .6, .5, .6, 0x7cb342); }
+  rbox(R, 9.2, 1.4, 0, .25, 1.8, 1.4, 0xfff8e1); label('It is ... / It has ... / It tastes ...', (() => { const p = rp(R, 9.2, 0); return [p[0], 2.6, p[1]]; })(), 'tip', R.id, 14);
+}
+function roomHyg(R) {
+  const T = THEME.r2;
+  rbox(R, 0, .45, -4.4, 13, .9, 1.4, 0xffffff, true); rbox(R, 0, .93, -4.4, 13.2, .08, 1.6, 0x1c8fcf);
+  HYG.forEach((h, i) => { const lx = -5 + i * 2.5; const m = HYGM[h[0]](); m.s = [1.2, 1.2, 1.2]; showItem(R, lx, -4.4, m, .97, { info: { type: 'hyg', i } }, 1.9); const [x, z] = rp(R, lx, -4.4); label(h[1], [x, 2.5, z], 'item', R.id, 12); });
+  FREQ.forEach((f, i) => {
+    const lx = -4 + i * 4, [x, z] = rp(R, lx, 1.4); box(x, .6, z, 1.4, 1.2, 1.4, 0x1c8fcf, true); box(x, 1.25, z, 1.6, .1, 1.6, 0xffffff);
+    const g = dyn(G(x, 1.6, z)); for (let k = 0; k < f[0]; k++) { const s = g.add(G((k - (f[0] - 1) / 2) * .55, 0, 0)); s.add(B(.36, .36, .36, 0xffc107, 0, 0, 0, Math.PI / 4, 0, Math.PI / 4)); s.em = .6; }
+    W.anims.push(t => { g.r[1] = t * .8; g.p[1] = 1.7 + Math.sin(t * 2 + i) * .08; });
+    inter({ x, z, r: 2, area: R.id, verb: 'Lihat', kind: 'info', info: { type: 'freq', i } }); label(f[1], [x, 2.6, z], 'item', R.id, 12);
+  });
+  // bathtub, sink, mirror
+  const [bx, bz] = rp(R, -4.3, -8.2); box(bx, .5, bz, 3.6, 1, 1.9, 0xffffff, true); box(bx, .9, bz, 3.1, .1, 1.4, 0x4fc3f7);
+  const bub = dyn(G(bx, 1, bz)); for (let k = 0; k < 9; k++) bub.add(SP(.16 + (k % 3) * .06, 0xffffff, -1.2 + k * .3, 0, (k % 2 ? .3 : -.3))); bub.a = .85;
+  const duck = dyn(ANIM.duck()); duck.s = [.5, .5, .5]; duck.p = [bx + .6, .95, bz];
+  W.anims.push(t => { bub.ch.forEach((b, k) => b.p[1] = Math.sin(t * 2 + k) * .08); duck.p[0] = bx + Math.sin(t * .5) * .9; duck.r[1] = Math.cos(t * .5) > 0 ? Math.PI / 2 : -Math.PI / 2; });
+  const [sx, sz] = rp(R, 4.3, -9.3); box(sx, .55, sz, 1.6, 1.1, .9, 0xffffff, true); box(sx, 1.15, sz, 1, .1, .6, 0x81d4fa); box(sx, 2.6, sz - R.f * .35, 1.5, 1.6, .1, 0xb3e5fc); box(sx, 2.6, sz - R.f * .3, 1.7, 1.8, .06, 0x1c8fcf);
+  for (let k = 0; k < 5; k++) { const [x, z] = rp(R, 9.55, -6 + k * 3); box(x, 2.6, z, .1, 1.2, 1.2, [0xff8a80, 0x80d8ff, 0xffe57f, 0xb9f6ca, 0xea80fc][k]); }
+}
+function roomZoo(R) {
+  const rows = [[-5.6, 'mammal'], [-2.3, 'reptile'], [.9, 'amphibian'], [3.9, 'bird']];
+  rows.forEach(([lz, gid], ri) => {
+    const grp = GROUPS.find(g => g[0] === gid), list = grp[5], n = list.length, sp = n > 3 ? 2.5 : 4;
+    rbox(R, 0, .03, lz, n > 3 ? 15 : 12, .1, 2.6, [0x7cb342, 0xd7b46a, 0x4db6ac, 0xaed581][ri]);
+    const p = rp(R, -(n > 3 ? 7.5 : 6) + .6, lz); label(`<b>${grp[1].toUpperCase()}</b><span>${grp[2]}</span>`, [p[0], 2.2, p[1]], 'sign zoo', R.id, 30).el.style.setProperty('--c', '#' + grp[6].toString(16).padStart(6, '0'));
+    list.forEach((a, k) => {
+      const lx = (k - (n - 1) / 2) * sp; const m = ANIM[a](); const big = { elephant: .95, giraffe: .9, crocodile: .85 }[a] || 1; m.s = [big, big, big];
+      if (a === 'dolphin') rbox(R, lx, .08, lz, 2.2, .1, 2.2, 0x29b6f6);
+      if (a === 'duck') rbox(R, lx, .08, lz, 1.8, .1, 1.8, 0x4fc3f7);
+      if (a === 'eagle') { rbox(R, lx, .9, lz, .25, 1.8, .25, 0x6d4c41); rbox(R, lx, 1.8, lz, 1.4, .18, .25, 0x6d4c41); }
+      const g = showItem(R, lx, lz, m, a === 'eagle' ? 1.9 : .08, { info: { type: 'ani', a } }, 1.9, false);
+      const [x, z] = rp(R, lx, lz); { const bb = bounds(m); let ax0 = bb[0], ax1 = bb[3], az0 = bb[2], az1 = bb[5]; if (R.f < 0) { [ax0, ax1, az0, az1] = [-ax1, -ax0, -az1, -az0]; } solid(x + ax0 + .15, x + ax1 - .15, z + az0 + .15, z + az1 - .15, 2.5); }
+      label(ANI[a][0], [x, a === 'giraffe' ? 3.6 : 2.4, z], 'item', R.id, 12);
+      W.anims.push(animalAnim(a, m, k));
+    });
+  });
+  for (const [lx, lz] of [[-8.6, 8.6], [8.6, 8.6], [8.8, -1]]) { const [x, z] = rp(R, lx, lz); SB.node(makeTree(x, z, .55, 1)); solid(x - .4, x + .4, z - .4, z + .4, 3); }
+  for (const [lx, lz] of [[-8.8, -2], [8.9, 2.2], [-9, 2]]) rbox(R, lx, .35, lz, 1, .7, .9, 0x9e9e9e);
+}
+function animalAnim(a, m, k) {
+  const ph = k * 1.3;
+  return (t, dt) => {
+    const s = Math.sin(t * 2 + ph);
+    if (m.legs) m.legs.forEach((l, i) => l.r[0] = Math.sin(t * 4 + ph + i * 1.6) * .12);
+    if (m.head) m.head.r[1] = Math.sin(t * .9 + ph) * .3;
+    if (a === 'dolphin') { const k2 = (t * .45 + ph) % 1; m.body.p[1] = .4 + Math.max(0, Math.sin(k2 * Math.PI * 2)) * 1.4; m.body.r[0] = Math.cos(k2 * Math.PI * 2) * -.7; }
+    else if (a === 'snake') m.seg.forEach((g, i) => g.p[0] = Math.sin(t * 3 - i * .7) * .2);
+    else if (a === 'frog') { const k2 = (t * .7 + ph) % 1; m.p[1] = k2 < .3 ? Math.sin(k2 / .3 * Math.PI) * .5 : 0; }
+    else if (a === 'eagle') m.wings.forEach((w, i) => w.r[2] = (i ? -1 : 1) * (Math.sin(t * 6) * .4 * (Math.sin(t * .5) > .3 ? 1 : .1)));
+    else if (a === 'duck') { m.r[2] = s * .12; m.wings.forEach((w, i) => w.r[2] = (i ? -1 : 1) * Math.max(0, s) * .4); }
+    else if (a === 'monkey') { m.arms.forEach((w, i) => w.r[0] = Math.sin(t * 3 + i * 3) * .8); m.p[1] = Math.abs(s) * .15; }
+    else if (a === 'turtle') m.head.p[2] = .55 + s * .08;
+    else if (a === 'lion' || a === 'crocodile' || a === 'salamander') { if (m.tail) m.tail.r[1] = s * .4; }
+    else m.p[1] = Math.abs(s) * .03;
+  };
+}
+function roomTime(R) {
+  // glowing grid
+  for (let k = -4; k <= 4; k++) { rbox(R, k * 2.2, .005, 0, .06, .03, 20, 0x9c6bff); rbox(R, 0, .005, k * 2.2, 20, .03, .06, 0x9c6bff); }
+  VERBS.forEach((v, i) => {
+    const lx = -5.4 + i * 3.6, [x, z] = rp(R, lx, -4.6); box(x, 1, z, 1.2, 2, 1.2, 0x5e35b1, true); box(x, 2.05, z, 1.4, .1, 1.4, 0xb388ff);
+    const orb = dyn(G(x, 2.7, z)); orb.add(B(.5, .5, .5, 0xe1bee7, 0, 0, 0, Math.PI / 4, 0, Math.PI / 4)); orb.em = .8; W.anims.push(t => { orb.r[1] = t * 1.5 + i; orb.p[1] = 2.8 + Math.sin(t * 2 + i) * .12; });
+    label(`${v[0]} <i>→</i> <b>${v[1]}</b>`, [x, 3.5, z], 'verb', R.id, 16);
+    inter({ x, z, r: 2, area: R.id, verb: 'Lihat', kind: 'info', info: { type: 'verb', i } });
+  });
+  STORY.forEach((s, i) => {
+    const lx = -5.4 + i * 3.6, [x, z] = rp(R, lx, 1); box(x, .3, z, 2.3, .6, 2.3, 0x4527a0, true); box(x, .62, z, 2.4, .06, 2.4, 0xb388ff);
+    const g = dyn(G(x, .65, z)); g.r[1] = ryaw(R); const bara = makeAvatar({ shirt: 0x26a69a, pants: 0x37474f, skin: 0xd8a47f, hat: 'hair', hair: 0x212121 }); bara.root.s = [.42, .42, .42]; bara.root.p = [-.5, 0, .2]; g.add(bara.root);
+    if (i === 0) { g.add(B(.12, 1.1, .12, 0x8d6e63, .1, .55, -.6), B(.12, 1.1, .12, 0x8d6e63, .9, .55, -.6), B(1, .3, .1, 0xff9800, .5, 1.1, -.6)); bara.root.r[1] = Math.PI * .8; }
+    if (i === 1) { const tt = ANIM.turtle(); tt.s = [.6, .6, .6]; tt.p = [.45, 0, -.2]; tt.r[1] = -2.4; g.add(tt); bara.root.r[1] = 2.2; }
+    if (i === 2) { g.add(B(.9, .08, .6, 0xa1887f, .4, .45, 0), B(.08, .45, .08, 0x6d4c41, .4, .22, 0), SP(.12, 0xff7043, .3, .55, 0), SP(.1, 0x66bb6a, .55, .55, .1)); const tr = makeTree(.6, -.7, .25, 0); g.add(tr); }
+    if (i === 3) { g.add(B(.9, .6, .06, 0x37474f, .4, .9, -.6), B(.1, .7, .1, 0x6d4c41, .4, .35, -.62)); }
+    W.anims.push((t, dt) => animAvatar(bara, dt, i === 0 ? 3 : 0, false, i === 3 ? 'cheer' : null));
+    inter({ x, z, r: 1.9, area: R.id, verb: 'Baca cerita', kind: 'info', info: { type: 'story', i } });
+    label(`<b>${i + 1}</b> ${s[0].replace(s[2][0], '<u>' + s[2][0] + '</u>')}`, [x, 2.1, z], 'story', R.id, 11);
+  });
+  // portal ring behind key + clocks
+  const [px, pz] = rp(R, 0, -9.55); const ring = dyn(G(px, 2.4, pz)); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ring.add(B(.4, .4, .4, k % 2 ? 0xb388ff : 0x7c4dff, Math.cos(a) * 1.9, Math.sin(a) * 1.9, 0)); } ring.em = .7;
+  W.anims.push(t => ring.r[2] = t * .6);
+  for (const lx of [-9.6, 9.6]) for (const lz of [-4, 3]) {
+    const [x, z] = rp(R, lx, lz); box(x, 2.6, z, .2, 1.8, 1.8, 0xffffff); const c = dyn(G(x + (lx < 0 ? .12 : -.12) * R.f, 2.6, z)); const h1 = c.add(G()), h2 = c.add(G()); h1.add(B(.06, .6, .08, 0x212121, 0, .3, 0)); h2.add(B(.06, .45, .08, 0xe53935, 0, .22, 0)); c.r[1] = Math.PI / 2;
+    W.anims.push(t => { h1.r[2] = -t * 3; h2.r[2] = -t * .25; });
+  }
+  const p = rp(R, 0, -6.8); label('yesterday · last weekend · two weeks ago', [p[0], 4.8, p[1]], 'tip', R.id, 26);
+}
+
+// ---------------- FINAL ROOM ----------------
+function buildFinal() {
+  BA = 'fin';
+  tiles(28, 48, -10, 10, 4, 0xd4b46a, 0xc29b4a);
+  rectWalls(28, 48, -10, 10, 5, 0x6d6152, 0xffc51a, 0x4e443a, { W: [[-2.5, 2.5]] });
+  for (let i = 0; i < 9; i++) box(30 + i * 2, -.03, 0, 1.6, .1, 3, 0xb71c1c);
+  for (const [x, z] of [[31, -7.5], [31, 7.5], [38, -7.5], [38, 7.5], [45, -7.5], [45, 7.5]]) {
+    box(x, 1.8, z, 1, 3.6, 1, 0x8d7b5f, true); box(x, 3.7, z, 1.3, .3, 1.3, 0xffc51a);
+    const fl = dyn(G(x, 4.2, z)); fl.add(B(.45, .6, .45, 0xff9800), B(.25, .4, .25, 0xffeb3b, 0, .25, 0)); fl.em = 1; W.anims.push(t => { fl.s[1] = 1 + Math.sin(t * 9 + x + z) * .15; });
+  }
+    const gd = makeAvatar({ shirt: 0x607d8b, pants: 0x37474f, skin: 0x90a4ae, shoe: 0x263238, hat: 'helmet' });
+  gd.root.s = [2.1, 2.1, 2.1]; gd.root.p = [41, 0, 0]; gd.root.r[1] = -Math.PI / 2; dyn(gd.root, 80);
+  const core = gd.body.add(B(.4, .4, .06, 0xff1744, 0, 1.6, .28)); core.em = 1;
+  const gs = solid(39.8, 42.2, -1.4, 1.4, 6); gd.head.ch[1].setColor(0xff1744); gd.head.ch[2].setColor(0xff1744); gd.head.ch[1].em = gd.head.ch[2].em = 1;
+  const shield = dyn(G(41, 3, 0)); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; const b = shield.add(B(.7, .7, .7, 0x40c4ff, Math.cos(a) * 3, 0, Math.sin(a) * 3)); b.em = .6; b.a0 = a; }
+  W.boss = { av: gd, shield, hits: 0, down: false, solid: gs };
+  W.anims.push((t, dt) => {
+    shield.r[1] = t * .7; shield.ch.forEach((b, k) => { if (b.fly) { b.fly += dt; b.p[1] += dt * 8; b.s = b.s.map(s => Math.max(0, s - dt * .9)); if (b.fly > .8) b.v = false; } else b.p[1] = Math.sin(t * 2 + k) * .3; });
+    animAvatar(gd, dt, 0, false, null); if (!W.boss.down) gd.root.p[1] = Math.sin(t * 1.5) * .1;
+    else if (W.boss.fall) { W.boss.fall += dt; const k = Math.max(0, 1 - W.boss.fall / 1.2); gd.root.s = [2.1 * k, 2.1 * k, 2.1 * k]; gd.root.r[1] += dt * 12; if (k <= 0) { gd.root.v = false; W.boss.fall = 0; } }
+  });
+  label('<b>PENJAGA GERBANG</b>', [41, 7.6, 0], 'npc boss', 'fin', 40);
+  inter({ x: 39.5, z: 0, r: 3.6, area: 'fin', verb: 'Hadapi Penjaga', kind: 'boss', ok: () => !W.boss.down });
+  // portal
+  const pr = dyn(G(46.6, 3, 0)); for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; pr.add(B(.45, .45, .45, k % 2 ? 0xffd54f : 0xff8f00, 0, Math.sin(a) * 2.4, Math.cos(a) * 2.4)); } pr.em = .5;
+  const disc = dyn(G(46.7, 3, 0)); disc.add(CY(2.2, .1, 0x455a64, 0, 0, 0, 0, 0, Math.PI / 2)); disc.a = .55;
+  W.portal = { ring: pr, disc, on: false };
+  W.anims.push(t => { pr.r[0] = t * (W.portal.on ? 2 : .3); if (W.portal.on) { disc.r[0] = t * 3; disc.s = [1 + Math.sin(t * 6) * .05, 1, 1]; } });
+  for (const [x, z] of [[33, -5], [33, 5], [36, 0]]) addCoin(x, 1, z, 'fin');
+  BA = null;
+}
+
+// ================= UI: sound, speech, HUD, modals, lessons, challenges =================
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const THUMB = {};
+const GS = { name: 'Pemain', score: 0, coins: 0, hearts: 5, keys: {}, learned: {}, talkLexi: false, gateOpen: false, bossDone: false, won: false, playing: false, tPlay: 0, log: [], snd: true, av: { shirt: 0xe8590c, pants: 0x1e3a8a, skin: 0xf2c49b, hat: 'cap', hatCol: 0x1c7ed6, hair: 0x3e2723 } };
+const SVG = {
+  heart: '<svg viewBox="0 0 24 24"><path fill="#ff6b6b" d="M12 21s-8-5.3-8-11.2C4 6.6 6.3 4.5 8.8 4.5c1.4 0 2.6.7 3.2 1.8.6-1.1 1.8-1.8 3.2-1.8C17.7 4.5 20 6.6 20 9.8 20 15.7 12 21 12 21z"/></svg>',
+  key: '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="5" fill="none" stroke="#fff" stroke-width="3"/><path d="M11 11l9 9M16 16l3-3M18 18l2-2" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+  say: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  star: c => `<svg viewBox="0 0 24 24"><path fill="${c}" stroke="#e67700" stroke-width="1" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7L12 17.3 5.7 21l1.7-7L2 9.2l7.1-.6z"/></svg>`,
+};
+const sayBtn = (t, lbl = 'Dengar') => `<button class="say" data-say="${esc(t)}">${SVG.say}${lbl}</button>`;
+
+// ---------- audio ----------
+let AC = null, master = null;
+function audioInit() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .5; master.connect(AC.destination); startMusic(); } catch (e) { AC = null; } }
+function tone(f, d, type = 'square', v = .07, slide = 0, delay = 0) {
+  if (!AC || !GS.snd) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02);
+}
+const SFX = {
+  coin() { tone(988, .07, 'square', .05); tone(1319, .18, 'square', .05, 0, .07); },
+  ok() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .09, 0, i * .07)); },
+  bad() { tone(196, .3, 'sawtooth', .06, -80); },
+  jump() { tone(380, .14, 'square', .04, 300); },
+  door() { tone(90, .7, 'sawtooth', .06, 40); tone(140, .5, 'triangle', .05, 0, .1); },
+  key() { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, .16, 'triangle', .08, 0, i * .08)); },
+  click() { tone(660, .05, 'square', .03); },
+  win() { [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'square', .06, 0, i * .13)); },
+  step() { tone(120, .04, 'triangle', .02); },
+};
+let musicT = null;
+function startMusic() {
+  const mel = [0, 4, 7, 9, 7, 4, 2, 4, 0, 4, 7, 12, 9, 7, 4, 2], bass = [0, 0, 5, 5, 7, 7, 5, 5]; let step = 0;
+  const note = n => 261.63 * Math.pow(2, n / 12);
+  musicT = setInterval(() => {
+    if (!GS.snd || !AC || !GS.playing || document.hidden) { step++; return; }
+    if (step % 2 === 0) tone(note(mel[(step / 2) % 16]) , .18, 'triangle', .018);
+    if (step % 4 === 0) tone(note(bass[(step / 4) % 8] - 12), .3, 'sine', .03);
+    step++;
+  }, 140);
+}
+let VOICE = null;
+function pickVoice() { try { const v = speechSynthesis.getVoices(); VOICE = v.find(x => /en[-_]US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null; } catch (e) { } }
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { }
+function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = .85; if (VOICE) u.voice = VOICE; speechSynthesis.speak(u); } catch (e) { toast('Suara tidak tersedia di perangkat ini', '#868e96'); } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { e.stopPropagation(); speak(b.dataset.say); } });
+
+// ---------- HUD ----------
+function toast(m, c = '#2fb344') { const tb = $('#toasts'); while (tb.children.length > 2) tb.firstChild.remove(); const d = document.createElement('div'); d.className = 'toast'; d.style.setProperty('--c', c); d.innerHTML = m; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3300); }
+function hud() {
+  $('#hName').textContent = GS.name; $('#hScore').textContent = GS.score; $('#hCoin').textContent = GS.coins;
+  $('#hHearts').innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="${i < GS.hearts ? '' : 'off'}">${SVG.heart}</span>`).join('');
+  $('#hKeys').innerHTML = ROOMS.map(R => `<i class="${GS.keys[R.id] ? 'got' : ''}" style="--c:#${R.key.toString(16).padStart(6, '0')}">${GS.keys[R.id] ? SVG.key : ''}</i>`).join('');
+}
+let lastObj = '';
+function setObjective(t) { if (t === lastObj) return; lastObj = t; $('#objT').textContent = t; const o = $('#obj'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); }
+
+// ---------- modal ----------
+let MODAL = null;
+function openModal(html, onClose) { const c = $('#card'); c.innerHTML = html; c.scrollTop = 0; $('#modal').hidden = false; MODAL = { onClose }; c.querySelectorAll('.x').forEach(b => b.onclick = closeModal); }
+function closeModal() { if (!MODAL) return; const m = MODAL; MODAL = null; $('#modal').hidden = true; try { speechSynthesis.cancel(); } catch (e) { } if (m.onClose) m.onClose(); }
+$('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !CH) closeModal(); });
+function shakeCard() { const c = $('#card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+function dialog(title, css, body, btns = [], sub = '') {
+  openModal(`<div class="ch-h" style="--c:${css}"><small>${sub}</small><h3>${title}</h3></div><button class="x" aria-label="Tutup">×</button><div class="dlg">${body}<div class="row">${btns.map((b, i) => `<button class="btn" data-b="${i}" style="--bg:${b.c || css}">${b.t}</button>`).join('')}</div></div>`);
+  $('#card').querySelectorAll('[data-b]').forEach(el => el.onclick = () => { SFX.click(); btns[+el.dataset.b].fn(); });
+}
+const img = (k, cls = 'qimg') => THUMB[k] ? `<img class="${cls}" src="${THUMB[k]}" alt="">` : '';
+
+// ---------- lesson book ----------
+const TABCSS = ['#2f9e44', '#1c8fcf', '#e8590c', '#7048e8'];
+function bookHTML(t) {
+  if (t === 0) return `
+    <h3>Vegetables (Sayuran)</h3><p>Ketuk kartu untuk membalik. Tekan tombol <b>Dengar</b> untuk mendengar cara membacanya.</p>
+    <div class="grid">${VEG.map(v => `<div class="fc" data-flip><div><div class="fa">${img(v[0], '')}<b>${v[1]}</b>${sayBtn(v[1])}</div><div class="fbk"><b>${v[2]}</b>${esc(v[3])}</div></div></div>`).join('')}</div>
+    <h3>Describing Food (Mendeskripsikan Makanan)</h3>
+    <div class="box"><b>It is</b> + warna / bentuk / ukuran → <i>It is green. It is long.</i> ${sayBtn('It is green. It is long.')}</div>
+    <div class="box y"><b>It has</b> + bagian yang dimiliki → <i>It has wavy green leaves. It has orange skin.</i> ${sayBtn('It has wavy green leaves. It has orange skin.')}</div>
+    <div class="box g"><b>It tastes</b> + rasa → <i>It tastes bitter. It tastes spicy.</i> ${sayBtn('It tastes bitter. It tastes spicy.')}</div>
+    <p><b>Kata sifat penting:</b></p><div class="chips">${ADJ.map(a => `<span>${a[0]} = ${a[1]}</span>`).join('')}<span>green outside, white inside = hijau di luar, putih di dalam</span></div>
+    <div class="box b"><b>Tebak-tebakan:</b> It is green outside and white inside. It is long and watery. What is it? → <b>Cucumber!</b> ${sayBtn('It is green outside and white inside. It is long and watery. What is it? It is a cucumber.')}</div>`;
+  if (t === 1) return `
+    <h3>Personal Hygiene (Kebersihan Diri)</h3>
+    <div class="grid">${HYG.map(h => `<div class="fc" data-flip><div><div class="fa">${img(h[0], '')}<b>${h[1]}</b>${sayBtn(h[1])}</div><div class="fbk"><b>${h[2]}</b>untuk ${h[4]}<br><i>(${h[3]})</i></div></div></div>`).join('')}</div>
+    <h3>Contoh Kalimat</h3>${HYG.map(h => `<div class="sent"><p>${h[5]} ${sayBtn(h[5])}</p></div>`).join('')}
+    <h3>Adverbs of Frequency (Seberapa Sering)</h3>
+    <table class="tbl"><tr><th></th><th>English</th><th>Arti</th></tr>${FREQ.map(f => `<tr><td><div class="suns">${'<i></i>'.repeat(f[0])}</div></td><td><b>${f[1]}</b> ${sayBtn(f[1], '')}</td><td>${f[2]}</td></tr>`).join('')}</table>
+    <div class="box y"><b>Perhatikan ejaan!</b> Dua kali = <b>T-W-I-C-E</b> (twice). Bukan "twise" atau "twich".</div>
+    <div class="box"><b>Bertanya:</b> How often do you brush your teeth?<br><b>Menjawab:</b> I brush my teeth twice a day. ${sayBtn('How often do you brush your teeth? I brush my teeth twice a day.')}</div>`;
+  if (t === 2) return `
+    <h3>Animal Classification (Klasifikasi Hewan)</h3>
+    <div class="grp">${GROUPS.map(g => `<div style="--gc:#${g[6].toString(16).padStart(6, '0')}"><h4>${g[1]} · ${g[2]}</h4><p>${g[3]}<br><i>${g[4]}</i> ${sayBtn(g[1] + '. ' + g[4], '')}</p><div class="ims">${g[5].map(a => `<span>${img(a, '')}${ANI[a][0]}</span>`).join('')}</div></div>`).join('')}</div>
+    <div class="box y"><b>Awas jebakan!</b> Dolphin (lumba-lumba) hidup di laut, tetapi menyusui anaknya, jadi termasuk <b>mammal</b>.</div>
+    <h3>Nama Hewan</h3><table class="tbl"><tr><th>English</th><th>Indonesia</th><th>Kelompok</th></tr>${GROUPS.flatMap(g => g[5].map(a => `<tr><td><b>${ANI[a][0]}</b> ${sayBtn(ANI[a][0], '')}</td><td>${ANI[a][1]}</td><td>${g[1]}</td></tr>`)).join('')}</table>
+    <div class="box b"><b>Kalimat:</b> A frog is an amphibian. An eagle is a bird. Elephants are mammals. ${sayBtn('A frog is an amphibian. An eagle is a bird. Elephants are mammals.')}<br><small>Pakai <b>an</b> sebelum bunyi vokal: an elephant, an eagle, an amphibian.</small></div>`;
+  return `
+    <h3>Simple Past Tense (Kalimat Lampau)</h3>
+    <p>Dipakai untuk menceritakan kegiatan yang <b>sudah berlalu</b>.</p>
+    <div class="box"><b>Rumus:</b> Subjek + <b>Verb 2</b> (kata kerja bentuk lampau) + keterangan waktu</div>
+    <p><b>Keterangan waktu lampau:</b></p><div class="chips">${TIMEW.map(w => `<span>${w[0]} = ${w[1]}</span>`).join('')}</div>
+    <h3>Perubahan Kata Kerja Penting</h3>
+    <table class="tbl"><tr><th>Verb 1</th><th>Verb 2</th><th>Arti</th><th>Contoh</th></tr>${VERBS.map(v => `<tr><td>${v[0]}</td><td><b style="color:#7048e8">${v[1]}</b> ${sayBtn(v[1], '')}</td><td>${v[2]}</td><td><i>${v[3]}</i></td></tr>`).join('')}</table>
+    <div class="box y"><b>Tips:</b> learn → learn<b>ed</b> (tinggal tambah -ed). go → went, see → saw, have → had (bentuknya berubah, harus dihafal).</div>
+    <h3>Cerita: Bara's Trip to the Zoo</h3>${STORY.map(s => `<div class="sent"><p>${s[0].replace(s[2][0], `<u style="color:#7048e8">${s[2][0]}</u>`)} ${sayBtn(s[0], '')}</p><small>${s[1]}</small></div>`).join('')}
+    ${sayBtn(STORY.map(s => s[0]).join(' '), 'Dengar seluruh cerita')}`;
+}
+function openBook(t = 0, onClose) {
+  const render = () => {
+    openModal(`<button class="x" aria-label="Tutup">×</button><div class="tabs">${TOPICS.map((n, i) => `<button data-t="${i}" class="${i === t ? 'on' : ''}" style="--c:${TABCSS[i]}">${i + 1}. ${n}</button>`).join('')}</div><div class="bk" style="--c:${TABCSS[t]}">${bookHTML(t)}</div>`, onClose);
+    $('#card').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { t = +b.dataset.t; SFX.click(); const oc = MODAL.onClose; MODAL.onClose = null; render(); MODAL.onClose = oc; });
+    $('#card').querySelectorAll('[data-flip]').forEach(f => f.onclick = e => { if (e.target.closest('.say')) return; f.classList.toggle('on'); SFX.click(); });
+  };
+  render();
+}
+function openInfo(o, R) {
+  const css = R ? R.css : '#1c7ed6'; let h = '';
+  if (o.type === 'veg') { const v = VEG[o.i]; h = `<div class="info">${img(v[0])}<div><h2>${v[1]}</h2><div class="id">${v[2]}</div>${sayBtn(v[1])}<div class="sent"><p>${v[3]} ${sayBtn(v[3], '')}</p><small>${v[4]}</small></div></div></div>`; }
+  if (o.type === 'hyg') { const v = HYG[o.i]; h = `<div class="info">${img(v[0])}<div><h2>${v[1]}</h2><div class="id">${v[2]}</div>${sayBtn(v[1])}<div class="sent"><p>Untuk: <b>${v[3]}</b></p><small>${v[4]}</small></div><div class="sent"><p>${v[5]} ${sayBtn(v[5], '')}</p></div></div></div>`; }
+  if (o.type === 'freq') { const f = FREQ[o.i]; h = `<div class="info"><div class="suns" style="justify-content:center;transform:scale(2.4);margin:30px 0">${'<i></i>'.repeat(f[0])}</div><div><h2>${f[1]}</h2><div class="id">${f[2]}</div>${sayBtn(f[1])}<div class="sent"><p>${f[3]} ${sayBtn(f[3], '')}</p></div>${o.i === 1 ? '<div class="box y">Ejaan: <b>T-W-I-C-E</b></div>' : ''}</div></div>`; }
+  if (o.type === 'ani') { const a = ANI[o.a], g = GROUPS.find(g => g[5].includes(o.a)); const art = /^[aeiou]/i.test(g[1]) ? 'an' : 'a'; const s = `${/^[aeiou]/i.test(a[0]) ? 'An' : 'A'} ${a[0].toLowerCase()} is ${art} ${g[1].slice(0, -1).toLowerCase()}.`; h = `<div class="info">${img(o.a)}<div><h2>${a[0]}</h2><div class="id">${a[1]}</div>${sayBtn(a[0])}<div class="box" style="border-color:#${g[6].toString(16).padStart(6, '0')}"><b>${g[1]} (${g[2]})</b><br>${g[3]}</div><div class="sent"><p>${s} ${sayBtn(s, '')}</p></div></div></div>`; }
+  if (o.type === 'verb') { const v = VERBS[o.i]; h = `<div style="text-align:center"><h2 style="font-size:40px;margin:4px 0">${v[0]} → <span style="color:#7048e8">${v[1]}</span></h2><div class="id" style="color:#868e96;font-weight:600">${v[2]}</div>${sayBtn(v[0] + ', ' + v[1])}<div class="sent"><p>${v[3]} ${sayBtn(v[3], '')}</p><small>Subjek + Verb 2</small></div></div>`; }
+  if (o.type === 'story') { h = `<h2 style="margin:0 0 8px">Bara's Trip to the Zoo</h2>${STORY.map((s, i) => `<div class="sent" style="${i === o.i ? 'outline:3px solid #b197fc' : ''}"><p>${s[0].replace(s[2][0], `<u style="color:#7048e8">${s[2][0]}</u>`)} ${sayBtn(s[0], '')}</p><small>${s[1]}</small></div>`).join('')}<p style="margin-top:10px">${sayBtn(STORY.map(s => s[0]).join(' '), 'Dengar seluruh cerita')}</p>`; }
+  openModal(`<div class="ch-h" style="--c:${css}"><small>${R ? 'Ruang ' + R.no + ' · ' + R.name : 'Materi'}</small><h3>Kartu Materi</h3></div><button class="x" aria-label="Tutup">×</button><div class="cb">${h}</div>`);
+}
+
+// ---------- challenges ----------
+let CH = null;
+function openChallenge(cfg) { CH = { cfg, i: 0, miss: false }; renderCh(); MODAL.onClose = () => { CH = null; }; }
+function chHead() {
+  const c = CH.cfg; return `<div class="ch-h" style="--c:${c.css}"><small>${c.sub}</small><h3>${c.title}</h3><div class="meta"><div class="dots">${c.items.map((_, k) => `<i class="${k < CH.i ? 'd' : k === CH.i ? 'c' : ''}"></i>`).join('')}</div><div class="hh">${[0, 1, 2, 3, 4].map(i => `<span class="${i < GS.hearts ? '' : 'off'}">${SVG.heart}</span>`).join('')}</div></div></div><button class="x" aria-label="Tutup">×</button>`;
+}
+function renderCh() {
+  const it = CH.cfg.items[CH.i]; CH.miss = false; let b = '';
+  if (it.t === 'mcq') { const ord = shuffle(it.o.map((_, k) => k)); b = `<p class="qq">${esc(it.q)}</p>${it.img ? img(it.img) : ''}<div class="opts">${ord.map((k, j) => `<button class="op" data-k="${k}"><b>${'ABCD'[j]}</b>${esc(it.o[k])}</button>`).join('')}</div>`; }
+  if (it.t === 'match') { const L = shuffle(it.pairs.map((p, k) => k)), Rr = shuffle(it.pairs.map((p, k) => k)); b = `<p class="qq">${esc(it.q)}</p><p class="hintline">Ketuk satu kata di kiri, lalu pasangannya di kanan.</p><div class="mt"><div class="col">${L.map(k => `<button data-l="${k}">${esc(it.pairs[k][0])}</button>`).join('')}</div><div class="col">${Rr.map(k => `<button data-r="${k}">${esc(it.pairs[k][1])}</button>`).join('')}</div></div>`; }
+  if (it.t === 'spell') { const letters = it.w.split(''); const pool = 'ABCDEFGHIJKLMNOPRSTUWY'.split('').filter(c => !letters.includes(c)); const tiles = shuffle(letters.concat(shuffle(pool).slice(0, 2))); b = `<p class="qq">${esc(it.q)}</p>${it.img ? img(it.img) : ''}<div class="cue">${esc(it.cue)}</div><div class="slots">${letters.map((_, k) => `<button data-s="${k}"></button>`).join('')}</div><div class="tiles">${tiles.map((c, k) => `<button data-t="${k}">${c}</button>`).join('')}</div>`; }
+  if (it.t === 'order') { const tiles = shuffle(it.w.map((w, k) => k)); b = `<p class="qq">${esc(it.q)}</p><p class="hintline">Artinya: ${esc(it.hint)}</p><div class="ans"></div><div class="tiles">${tiles.map(k => `<button class="w" data-t="${k}">${esc(it.w[k])}</button>`).join('')}</div>`; }
+  openModal(chHead() + `<div class="cb">${b}<div id="fbx"></div></div>`, MODAL && MODAL.onClose);
+  const card = $('#card');
+  if (it.t === 'mcq') card.querySelectorAll('.op').forEach(btn => btn.onclick = () => { if (+btn.dataset.k === it.a) { btn.classList.add('ok'); card.querySelectorAll('.op').forEach(x => x.disabled = true); itemOK(it.o[it.a]); } else { btn.classList.add('no'); btn.disabled = true; itemBad('Belum tepat. Coba pilih jawaban lain!'); } });
+  if (it.t === 'match') {
+    let sl = null, sr = null, done = 0;
+    const tryPair = () => {
+      if (!sl || !sr) return;
+      if (sl.dataset.l === sr.dataset.r) { [sl, sr].forEach(x => { x.classList.remove('sel'); x.classList.add('ok'); x.disabled = true; }); SFX.coin(); done++; sl = sr = null; if (done === it.pairs.length) itemOK(); }
+      else { const a = sl, c = sr; [a, c].forEach(x => { x.classList.remove('sel'); x.classList.add('no'); }); setTimeout(() => [a, c].forEach(x => x.classList.remove('no')), 450); sl = sr = null; itemBad('Pasangan belum cocok. Coba lagi!'); }
+    };
+    card.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { if (sl) sl.classList.remove('sel'); sl = x; x.classList.add('sel'); SFX.click(); tryPair(); });
+    card.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { if (sr) sr.classList.remove('sel'); sr = x; x.classList.add('sel'); SFX.click(); tryPair(); });
+  }
+  if (it.t === 'spell') {
+    const slots = [...card.querySelectorAll('[data-s]')], tiles = [...card.querySelectorAll('.tiles [data-t]')], fill = new Array(slots.length).fill(null);
+    const check = () => { if (fill.some(v => v === null)) return; const w = fill.map(k => tiles[k].textContent).join(''); const box = card.querySelector('.slots'); if (w === it.w) { box.classList.add('good'); tiles.forEach(t => t.disabled = true); slots.forEach(s => s.disabled = true); itemOK(it.w.toLowerCase()); } else { box.classList.add('bad'); itemBad('Ejaannya belum tepat. Coba lagi!'); setTimeout(() => { box.classList.remove('bad'); fill.fill(null); slots.forEach(s => { s.textContent = ''; s.classList.remove('f'); }); tiles.forEach(t => t.disabled = false); }, 650); } };
+    tiles.forEach((t, k) => t.onclick = () => { const e = fill.indexOf(null); if (e < 0) return; fill[e] = k; slots[e].textContent = t.textContent; slots[e].classList.add('f'); t.disabled = true; SFX.click(); check(); });
+    slots.forEach((s, e) => s.onclick = () => { if (fill[e] === null) return; tiles[fill[e]].disabled = false; fill[e] = null; s.textContent = ''; s.classList.remove('f'); });
+  }
+  if (it.t === 'order') {
+    const ans = card.querySelector('.ans'), tiles = [...card.querySelectorAll('.tiles [data-t]')], seq = [];
+    const draw = () => { ans.innerHTML = seq.map((k, j) => `<button data-j="${j}">${esc(it.w[k])}</button>`).join(''); ans.querySelectorAll('[data-j]').forEach(x => x.onclick = () => { const k = seq.splice(+x.dataset.j, 1)[0]; tiles.find(t => +t.dataset.t === k).disabled = false; draw(); }); };
+    tiles.forEach(t => t.onclick = () => {
+      seq.push(+t.dataset.t); t.disabled = true; SFX.click(); draw();
+      if (seq.length === it.w.length) { const s = seq.map(k => it.w[k]).join(' '); if (s === it.w.join(' ')) { ans.classList.add('good'); ans.querySelectorAll('button').forEach(x => x.disabled = true); itemOK(s); } else { ans.classList.add('bad'); itemBad('Urutannya belum tepat. Coba lagi!'); setTimeout(() => { ans.classList.remove('bad'); seq.length = 0; tiles.forEach(x => x.disabled = false); draw(); }, 700); } }
+    });
+  }
+}
+function itemOK(sayText) {
+  const it = CH.cfg.items[CH.i], pts = CH.miss ? 40 : 100; GS.score += pts; SFX.ok(); hud();
+  GS.log.push({ topic: CH.cfg.topic, q: it.t === 'order' ? 'Susun kalimat: ' + it.hint : it.t === 'spell' ? it.q + ' (' + it.cue + ')' : it.q, ok: !CH.miss, ans: answerText(it) });
+  if (CH.cfg.onItem) CH.cfg.onItem(CH.i);
+  celebrate(6);
+  const last = CH.i === CH.cfg.items.length - 1;
+  $('#fbx').innerHTML = `<div class="fb ok"><b>${CH.miss ? 'Benar!' : 'Hebat, langsung benar!'} +${pts}</b><p>${esc(it.why || 'Semua pasangan cocok.')}</p>${sayText ? sayBtn(sayText) + ' ' : ''}<button class="btn" id="bNext">${last ? 'Selesai' : 'Lanjut'}</button></div>`;
+  $('#bNext').onclick = () => { SFX.click(); if (last) { const done = CH.cfg.onDone; CH = null; MODAL.onClose = null; closeModal(); done && done(); } else { CH.i++; renderCh(); } };
+  $('#fbx').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function answerText(it) { if (it.t === 'mcq') return it.o[it.a]; if (it.t === 'match') return it.pairs.map(p => p[0] + ' = ' + p[1]).join(', '); if (it.t === 'spell') return it.w; return it.w.join(' '); }
+function itemBad(msg) {
+  CH.miss = true; GS.hearts--; SFX.bad(); shakeCard(); hud();
+  if (GS.hearts <= 0) { GS.hearts = 5; GS.score = Math.max(0, GS.score - 50); hud(); msg = 'Hati kamu habis! Hati diisi ulang jadi 5, skor -50. Baca soalnya pelan-pelan, ya.'; }
+  $('#card').querySelector('.hh').innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="${i < GS.hearts ? '' : 'off'}">${SVG.heart}</span>`).join('');
+  $('#fbx').innerHTML = `<div class="fb no"><b>Ups!</b><p>${msg}</p></div>`;
+}
+
+// ---------- end screen ----------
+function fmtT(s) { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function showEnd() {
+  const tot = GS.log.length, ok = GS.log.filter(l => l.ok).length, acc = tot ? Math.round(ok / tot * 100) : 0;
+  const stars = acc >= 90 ? 3 : acc >= 70 ? 2 : 1; const bonus = Math.max(0, 900 - Math.floor(GS.tPlay)); GS.score += bonus; hud();
+  const miss = GS.log.filter(l => !l.ok);
+  const txt = `English Escape (Kelas 6) oleh Khansa Ismi Tsabitah\nNama: ${GS.name}\nSkor: ${GS.score}\nBenar langsung: ${ok}/${tot} (${acc}%)\nWaktu: ${fmtT(GS.tPlay)}\nKoin: ${GS.coins}\n` + (miss.length ? 'Perlu diulang:\n' + miss.map(m => `- [${TOPICS[m.topic] || 'Campuran'}] ${m.q} → ${m.ans}`).join('\n') : 'Semua soal benar pada percobaan pertama!');
+  openModal(`<div class="end"><div class="stars">${[0, 1, 2].map(i => SVG.star(i < stars ? '#ffd43b' : '#e9ecef')).join('')}</div><h2>Kamu berhasil kabur, ${esc(GS.name)}!</h2><p>${stars === 3 ? 'Luar biasa! Kamu siap menghadapi AAS.' : stars === 2 ? 'Bagus! Ulangi soal yang masih salah, ya.' : 'Kamu berhasil! Baca lagi Buku Materi lalu coba main lagi.'}</p>
+  <div class="stats"><div><b>${GS.score}</b><small>Skor</small></div><div><b>${acc}%</b><small>Benar langsung</small></div><div><b>${fmtT(GS.tPlay)}</b><small>Waktu</small></div><div><b>${GS.coins}</b><small>Koin</small></div></div>
+  <p style="font-size:14px;color:#868e96;margin:0 0 8px">Termasuk bonus waktu +${bonus}</p>
+  ${miss.length ? `<div class="miss"><b>Perlu diulang (${miss.length})</b>${miss.map(m => `<p>${esc(m.q)}<br><b style="color:#2f9e44">Jawaban: ${esc(m.ans)}</b></p>`).join('')}</div>` : '<div class="box g">Semua soal benar pada percobaan pertama!</div>'}
+  <div class="row"><button class="btn" id="bCopy" style="--bg:#1c7ed6">Salin hasil</button><button class="btn" id="bAgain" style="--bg:#2fb344">Main lagi</button></div>
+  <div class="row"><button class="btn alt" id="bFree">Jelajah bebas</button><button class="btn alt" id="bBk3">Buku Materi</button></div><p class="credit">English Escape dibuat oleh <b>Khansa Ismi Tsabitah</b></p></div>`);
+  $('#bCopy').onclick = () => { try { navigator.clipboard.writeText(txt).then(() => toast('Hasil disalin. Tempel ke chat gurumu!'), () => toast('Gagal menyalin', '#f03e3e')); } catch (e) { toast('Gagal menyalin', '#f03e3e'); } };
+  $('#bAgain').onclick = () => { try { location.reload(); } catch (e) { } };
+  $('#bFree').onclick = closeModal; $('#bBk3').onclick = () => openBook(0);
+  const cf = $('#confetti'); cf.innerHTML = ''; for (let i = 0; i < 90; i++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + 'vw'; d.style.background = ['#e63b2e', '#ffd43b', '#2fb344', '#1c7ed6', '#ae3ec9', '#fd7e14'][i % 6]; d.style.animationDuration = 2.5 + Math.random() * 3 + 's'; d.style.animationDelay = Math.random() * 1.5 + 's'; cf.appendChild(d); }
+  setTimeout(() => cf.innerHTML = '', 8000);
+}
+function helpHTML(short) {
+  return `${short ? '<p><b>Cara kabur:</b></p>' : '<p>Kamu terjebak di pulau balok <b>English Escape</b>. Untuk kabur:</p>'}<ol class="steps"><li>Bicara dengan <b>Kak Lexi</b> di lobi.</li><li>Masuk ke ruangan yang pintunya terbuka. Bicara dengan guru di sana untuk membaca materi.</li><li>Dekati benda-benda (sayur, alat mandi, hewan, pilar kata kerja) lalu tekan <b>Lihat</b> untuk kartu materi dan suaranya.</li><li>Kerjakan 4 <b>stasiun soal</b> (permata bernomor). Semua selesai, kunci muncul!</li><li>Kumpulkan 4 kunci, pasang di <b>Gerbang Keluar</b>, kalahkan Penjaga, lalu masuk portal.</li></ol>
+  <div class="ctl"><div><b>Laptop</b><br>W A S D / panah: jalan<br>Spasi: lompat · E: interaksi<br>Seret mouse: putar kamera · Scroll: zoom</div><div><b>HP / tablet</b><br>Sentuh layar kiri &amp; geser: jalan<br>Geser layar kanan: putar kamera<br>Tombol LOMPAT dan tombol oranye untuk interaksi</div></div>
+  <p class="hint">Ikuti panah kuning di bawah kaki karakter dan tulisan tujuan di layar. Salah jawab mengurangi 1 hati, tapi kamu tetap bisa mencoba lagi.</p><p class="credit">Dibuat oleh <b>Khansa Ismi Tsabitah</b></p>`;
+}
+
+// ================= MAIN: player, input, camera, game flow =================
+const cv = $('#cv'); let RD;
+try { RD = Renderer(cv); } catch (e) { $('#ldT').textContent = 'Maaf, browser ini belum mendukung grafis 3D (WebGL). Coba buka di Chrome terbaru.'; throw e; }
+const P = { x: -15.5, y: 0, z: 0, vy: 0, yaw: Math.PI / 2, ground: true, spd: 0, rad: .5, lock: false, win: 0 };
+const CAM = { yaw: -Math.PI / 2, pitch: .5, dist: 10, cur: 10, eye: [0, 0, 0], tgt: [0, 0, 0] };
+let PLAYER, SHADOW, ARROW, PLAB, NEAR = null;
+const IN = { k: {}, jx: 0, jy: 0, jump: false, touch: false, drag: null };
+const isTouch = matchMedia('(pointer: coarse)').matches;
+if (isTouch) document.body.classList.add('touch');
+
+// ---------- particles ----------
+const PART = []; const PROOT = G();
+for (let i = 0; i < 90; i++) { const b = PROOT.add(B(.22, .22, .22, 0xffffff)); b.v = false; b.em = .6; PART.push({ n: b, life: 0, vx: 0, vy: 0, vz: 0 }); }
+function burst(x, y, z, cols, n = 20, sp = 6) {
+  let k = 0; for (const p of PART) { if (p.life > 0) continue; p.life = .8 + Math.random() * .6; p.n.v = true; p.n.p = [x, y, z]; p.n.setColor(cols[k % cols.length]); const a = Math.random() * 6.28, u = Math.random(); p.vx = Math.cos(a) * sp * u; p.vz = Math.sin(a) * sp * u; p.vy = 3 + Math.random() * sp; p.n.s = [.22, .22, .22]; if (++k >= n) break; }
+}
+function celebrate(n = 10) { burst(P.x, P.y + 2.6, P.z, [0xffd43b, 0x2fb344, 0x1c7ed6, 0xe63b2e, 0xae3ec9], n, 5); }
+
+// ---------- thumbnails ----------
+function makeThumbs() {
+  const c = document.createElement('canvas'); c.width = c.height = 220; c.style.cssText = 'position:fixed;left:-9999px;width:220px;height:220px'; document.body.appendChild(c);
+  let T; try { T = Renderer(c, { alpha: true, keep: true }); } catch (e) { c.remove(); return; }
+  T.clearA = 0; T.fogR = [900, 1000]; T.resize(220, 220);
+  const all = Object.assign({}, VEGM, HYGM, ANIM);
+  for (const k in all) {
+    const m = all[k](); const root = G(); root.add(m); root.r[1] = -.55;
+    const bb = bounds(root), cx = (bb[0] + bb[3]) / 2, cy = (bb[1] + bb[4]) / 2, cz = (bb[2] + bb[5]) / 2, r = Math.max(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) * .5;
+    const d = r / Math.tan(.35) * 1.15 + .2; T.render([root], [cx + d * .2, cy + d * .45, cz + d * .87], [cx, cy, cz], .7);
+    THUMB[k] = c.toDataURL('image/png');
+  }
+  try { T.gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) { } c.remove();
+}
+
+// ---------- collision ----------
+function hit(x, z, r, s) { const cx = clamp(x, s.x0, s.x1), cz = clamp(z, s.z0, s.z1); const dx = x - cx, dz = z - cz; return dx * dx + dz * dz < r * r; }
+function blocked(x, z, y) { for (const s of W.solids) if (s.on && s.y1 > y + .45 && hit(x, z, P.rad, s)) return true; return false; }
+function groundAt(x, z, y) { let g = 0; for (const s of W.solids) if (s.on && s.y1 <= y + .45 && s.y1 > g && hit(x, z, P.rad * .7, s)) g = s.y1; return g; }
+function camRay(t, e) {
+  let best = 1; const dx = e[0] - t[0], dy = e[1] - t[1], dz = e[2] - t[2];
+  for (const s of W.solids) {
+    if (!s.on || !s.cam) continue; let t0 = 0, t1 = 1;
+    for (const [o, d, a, b] of [[t[0], dx, s.x0 - .25, s.x1 + .25], [t[1], dy, -1, s.y1 + .7], [t[2], dz, s.z0 - .25, s.z1 + .25]]) {
+      if (Math.abs(d) < 1e-6) { if (o < a || o > b) { t0 = 2; break; } continue; }
+      let u = (a - o) / d, v = (b - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) break;
+    }
+    if (t0 <= t1 && t0 < best && t0 >= 0) best = t0;
+  }
+  return best;
+}
+
+// ---------- input ----------
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); IN.k[k] = true;
+  if (k === ' ' && !MODAL) { IN.jump = true; e.preventDefault(); }
+  if (k === 'e' || k === 'enter') { if (!MODAL && GS.playing) act(); }
+  if (k === 'escape' && MODAL) closeModal();
+});
+addEventListener('keyup', e => { IN.k[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { IN.k = {}; });
+const joy = $('#joy'), knob = joy.querySelector('i'); let joyId = null, joyO = [0, 0], camId = null, camLast = [0, 0];
+cv.addEventListener('pointerdown', e => {
+  audioInit();
+  if (e.pointerType === 'touch') { IN.touch = true; document.body.classList.add('touch'); }
+  if (e.pointerType === 'touch' && e.clientX < innerWidth * .45 && joyId === null && GS.playing) { joyId = e.pointerId; joyO = [e.clientX, e.clientY]; joy.style.display = 'block'; joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; knob.style.transform = ''; }
+  else if (camId === null) { camId = e.pointerId; camLast = [e.clientX, e.clientY]; }
+  try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) { let dx = e.clientX - joyO[0], dy = e.clientY - joyO[1]; const l = Math.hypot(dx, dy), m = 52; if (l > m) { dx *= m / l; dy *= m / l; } knob.style.transform = `translate(${dx}px,${dy}px)`; IN.jx = dx / m; IN.jy = -dy / m; }
+  else if (e.pointerId === camId) { const dx = e.clientX - camLast[0], dy = e.clientY - camLast[1]; camLast = [e.clientX, e.clientY]; const s = e.pointerType === 'touch' ? .008 : .006; CAM.yaw -= dx * s; CAM.pitch = clamp(CAM.pitch + dy * s * .8, .05, 1.25); }
+});
+const endP = e => { if (e.pointerId === joyId) { joyId = null; IN.jx = IN.jy = 0; joy.style.display = 'none'; } if (e.pointerId === camId) camId = null; };
+cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
+cv.addEventListener('wheel', e => { CAM.dist = clamp(CAM.dist + e.deltaY * .01, 4.5, 18); e.preventDefault(); }, { passive: false });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+$('#bJump').addEventListener('pointerdown', e => { e.preventDefault(); IN.jump = true; audioInit(); });
+$('#bAct').addEventListener('pointerdown', e => { e.preventDefault(); if (!MODAL) act(); });
+$('#bBook').onclick = () => { SFX.click(); openBook(NEAR_R()); };
+$('#bHelp').onclick = () => { SFX.click(); dialog('Cara Main', '#1c7ed6', helpHTML(), [{ t: 'Oke!', fn: closeModal }]); };
+$('#bSnd').onclick = () => { GS.snd = !GS.snd; $('#bSnd').classList.toggle('off', !GS.snd); if (GS.snd) audioInit(); toast(GS.snd ? 'Suara nyala' : 'Suara mati', '#495057'); };
+function NEAR_R() { const a = areaAt(P.x, P.z); const R = ROOMS.find(r => r.id === a); return R ? R.topic : 0; }
+
+// ---------- game events ----------
+function openDoor(id) { const d = W.doors[id]; if (!d || d.open) return; d.open = true; d.s.on = false; SFX.door(); const el = document.querySelector(`[data-door="${id}"]`); if (el) { el.textContent = 'Terbuka'; el.classList.add('open'); } const [x, z] = DOORPOS[id] || [22, 0]; burst(x, 1, z, [0xbdbdbd, 0xffffff, 0xffd43b], 24, 5); }
+function act() {
+  if (!NEAR) return; const o = NEAR; SFX.click();
+  if (o.kind === 'lexi') return talkLexi();
+  if (o.kind === 'npc') return talkNPC(o.R);
+  if (o.kind === 'info') { const R = ROOMS.find(r => r.id === o.area); return openInfo(o.info, R); }
+  if (o.kind === 'station') return startStation(o.S);
+  if (o.kind === 'gate') return useGate();
+  if (o.kind === 'boss') return startBoss();
+}
+function talkLexi() {
+  const L = W.lexi; L.talked = true; L.L.el.classList.add('done');
+  if (!GS.talkLexi) {
+    dialog('Halo, ' + esc(GS.name) + '!', '#f76707', `<p>Aku <b>Kak Lexi</b>. Kamu terjebak di pulau <b>English Escape</b>! Satu-satunya jalan keluar adalah <b>Gerbang Emas</b> di ujung lobi, tapi gerbangnya butuh <b>4 kunci</b>.</p>${helpHTML(true)}`, [{ t: 'Siap! Buka pintu Ruang 1', fn: () => { closeModal(); GS.talkLexi = true; openDoor('r1'); toast('Pintu Ruang 1: Kebun Sayur terbuka!', '#2f9e44'); } }], 'Pemandu');
+  } else dialog('Kak Lexi', '#f76707', `<p>Tujuanmu sekarang: <b>${esc(lastObj)}</b></p><p>Kunci terkumpul: <b>${Object.keys(GS.keys).length}/4</b>. Kalau lupa materinya, buka <b>Buku Materi</b>.</p>`, [{ t: 'Buka Buku Materi', fn: () => openBook(0) }, { t: 'Oke', c: '#495057', fn: closeModal }], 'Pemandu');
+}
+function talkNPC(R) {
+  const n = R.npcObj; n.talked = true; n.L.el.classList.add('done');
+  const intro = ['Selamat datang di kebunku! Di sini kamu belajar nama-nama sayuran dan cara mendeskripsikan makanan: <b>It is</b>, <b>It has</b>, <b>It tastes</b>.',
+    'Halo! Di kamar mandi ajaib ini kamu belajar alat kebersihan diri dan keterangan frekuensi: <b>once a day</b>, <b>twice a day</b>, <b>three times a day</b>.',
+    'Halo, penjelajah! Di kebun binatang ini kamu belajar 4 kelompok hewan: <b>mammals</b>, <b>reptiles</b>, <b>amphibians</b>, dan <b>birds</b>.',
+    'Selamat datang di Mesin Waktu! Di sini kamu belajar <b>Simple Past Tense</b>: Subjek + Verb 2. Contoh: <i>Bara went to the zoo.</i>'][R.topic];
+  dialog(R.npc.name, R.css, `<p>${intro}</p><ol class="steps" style="--c:${R.css}"><li>Baca materi lengkapnya (tombol di bawah).</li><li>Dekati benda-benda di ruangan ini lalu tekan <b>Lihat</b>.</li><li>Kerjakan 4 stasiun soal bernomor untuk memunculkan kunci.</li></ol>`, [{ t: 'Baca materi', fn: () => { openBook(R.topic, () => afterLearn(R)); } }], 'Ruang ' + R.no + ' · ' + R.name);
+  MODAL.onClose = () => afterLearn(R);
+}
+function afterLearn(R) { if (GS.learned[R.id]) return; GS.learned[R.id] = true; toast('Stasiun soal di ' + R.name + ' sudah aktif!', R.css); }
+function startStation(S) {
+  const R = S.R;
+  if (!GS.learned[R.id]) { dialog('Tunggu dulu!', R.css, `<p>Pelajari materinya dulu dengan <b>${R.npc.name}</b> (tanda <b>!</b> kuning) sebelum mengerjakan soal.</p>`, [{ t: 'Oke', fn: closeModal }]); return; }
+  openModal(''); openChallenge({ title: S.title, sub: `Ruang ${R.no} · Stasiun ${S.i + 1} dari 4`, css: R.css, items: S.items, topic: R.topic, onDone: () => solveStation(S) });
+}
+function solveStation(S) {
+  S.solved = true; S.L.el.classList.add('done'); S.gem.ch[0].setColor(0xffd54f); burst(S.x, 2, S.z, [0xffd54f, 0xffffff, S.R.col], 30, 6); SFX.key();
+  const R = S.R, n = R.stations.filter(s => s.solved).length;
+  if (n < 4) toast(`Stasiun ${S.i + 1} beres! (${n}/4)`, R.css);
+  else { const K = W.keys[R.id]; K.state = 1; K.t = 0; K.n.v = true; K.beam.v = true; toast('Semua stasiun beres! Kunci muncul di belakang ruangan!', R.css); }
+}
+function collectKey(R) {
+  const K = W.keys[R.id]; K.state = 3; K.n.v = false; K.beam.v = false; GS.keys[R.id] = true; GS.score += 200; SFX.key(); celebrate(30); hud();
+  const idx = ROOMS.indexOf(R), nx = ROOMS[idx + 1];
+  if (nx) { openDoor(nx.id); toast(`Kunci ${R.no} didapat! Pintu Ruang ${nx.no}: ${nx.name} terbuka di lobi.`, R.css); }
+  else toast('Kunci terakhir didapat! Pergi ke Gerbang Keluar di lobi!', '#f59f00');
+}
+function useGate() {
+  const n = Object.keys(GS.keys).length;
+  if (n < 4) { dialog('Gerbang Keluar', '#f59f00', `<p>Gerbang ini butuh <b>4 kunci</b>. Kamu baru punya <b>${n}</b>.</p><p>Jelajahi ruangan yang pintunya sudah terbuka!</p>`, [{ t: 'Oke', fn: closeModal }]); return; }
+  P.lock = true; let i = 0;
+  const step = () => { if (i < 4) { const s = W.sockets[i]; s.ch[0].setColor(s.col); s.em = .8; burst(21.2, s.p[1], -4.2, [s.col, 0xffffff], 14, 4); SFX.coin(); i++; setTimeout(step, 450); } else { openDoor('gate'); GS.gateOpen = true; P.lock = false; toast('Gerbang Keluar terbuka! Hadapi Penjaga Gerbang!', '#f59f00'); } };
+  step();
+}
+function startBoss() {
+  if (W.boss.down) return;
+  dialog('Penjaga Gerbang', '#c92a2a', `<p>"Hahaha! Tidak ada yang lewat sebelum menjawab <b>8 soal campuran</b> dari semua materi! Setiap jawaban benar memecahkan satu balok perisaiku."</p>`, [{ t: 'Ayo lawan!', c: '#c92a2a', fn: () => openChallenge({ title: 'Duel Penjaga Gerbang', sub: 'Soal campuran semua materi', css: '#c92a2a', items: BOSS, topic: -1, onItem: () => { const b = W.boss.shield.ch.find(c => !c.fly); if (b) b.fly = .001; }, onDone: bossDown }) }]);
+}
+function bossDown() {
+  W.boss.down = true; GS.bossDone = true; W.boss.solid.on = false; W.boss.fall = .001; W.boss.shield.ch.forEach(c => { if (!c.fly) c.fly = .001; }); W.portal.on = true; W.portal.disc.ch[0].setColor(0x69db7c); W.portal.disc.em = 1; W.portal.disc.a = .8; W.portal.ring.em = 1;
+  burst(41, 4, 0, [0x40c4ff, 0xffffff, 0xffd54f], 50, 9); SFX.key(); GS.score += 300; hud(); toast('Penjaga kalah! Portal terbuka, cepat masuk!', '#2fb344');
+}
+function win() { if (GS.won) return; GS.won = true; P.lock = true; P.win = .001; SFX.win(); }
+
+// ---------- objective ----------
+function objective() {
+  if (!GS.talkLexi) return ['Bicara dengan Kak Lexi di lobi', 'hub', W.lexi.x, W.lexi.z];
+  for (const R of ROOMS) if (!GS.keys[R.id]) {
+    if (!GS.learned[R.id]) return [`Masuk Ruang ${R.no}: ${R.name}, lalu bicara dengan ${R.npc.name}`, R.id, R.npcObj.x, R.npcObj.z];
+    const S = R.stations.find(s => !s.solved); const n = R.stations.filter(s => s.solved).length;
+    if (S) return [`Kerjakan stasiun soal di ${R.name} (${n}/4)`, R.id, S.x, S.z];
+    return [`Ambil kunci ${R.name}!`, R.id, W.keys[R.id].x, W.keys[R.id].z];
+  }
+  if (!GS.gateOpen) return ['Pasang 4 kunci di Gerbang Keluar', 'hub', 21, 0];
+  if (!GS.bossDone) return ['Kalahkan Penjaga Gerbang!', 'fin', 39.5, 0];
+  return ['Masuk ke portal emas untuk kabur!', 'fin', 46, 0];
+}
+function routeTo(a, x, z) { const pa = areaAt(P.x, P.z); if (pa === a) return [x, z]; if (pa === 'hub') return DOORPOS[a]; return DOORPOS[pa]; }
+
+// ---------- minimap ----------
+const mc = $('#mini').getContext('2d');
+function drawMini(obj) {
+  const S = 300 / 92, ox = 150 - 13 * S, oz = 150;
+  const X = x => ox + x * S, Z = z => oz + z * S;
+  mc.clearRect(0, 0, 300, 300);
+  const rect = (x0, z0, x1, z1, c) => { mc.fillStyle = c; mc.fillRect(X(x0), Z(z0), (x1 - x0) * S, (z1 - z0) * S); };
+  rect(-22, -16, 22, 16, '#e9e5dc'); rect(28, -10, 48, 10, '#d4b46a'); rect(22, -2.5, 28, 2.5, W.doors.gate.open ? '#c9a227' : '#5c5f66');
+  for (const R of ROOMS) { const c = '#' + R.col.toString(16).padStart(6, '0'); rect(R.cx - 10, R.cz - 10, R.cx + 10, R.cz + 10, W.doors[R.id].open ? c : '#5c5f66'); const z0 = R.f > 0 ? -22 : 16; rect(R.cx - 2, z0, R.cx + 2, z0 + 6, W.doors[R.id].open ? '#c08a52' : '#5c5f66'); mc.fillStyle = '#fff'; mc.font = 'bold 30px Fredoka,sans-serif'; mc.textAlign = 'center'; mc.textBaseline = 'middle'; mc.fillText(GS.keys[R.id] ? '✓' : R.no, X(R.cx), Z(R.cz)); }
+  mc.fillStyle = '#ffd43b'; mc.beginPath(); mc.arc(X(obj[2]), Z(obj[3]), 9 + Math.sin(performance.now() / 150) * 2, 0, 7); mc.fill();
+  mc.save(); mc.translate(X(P.x), Z(P.z)); mc.rotate(-P.yaw + Math.PI); mc.fillStyle = '#fff'; mc.strokeStyle = '#1c7ed6'; mc.lineWidth = 4; mc.beginPath(); mc.moveTo(0, -13); mc.lineTo(10, 10); mc.lineTo(0, 5); mc.lineTo(-10, 10); mc.closePath(); mc.fill(); mc.stroke(); mc.restore();
+}
+
+// ---------- title ----------
+const SW = { shirt: [0xe8590c, 0xe03131, 0x1c7ed6, 0x2fb344, 0xae3ec9, 0xfab005, 0x212529, 0xf783ac], pants: [0x1e3a8a, 0x343a40, 0x5c940d, 0x862e9c, 0x8d6e63], skin: [0xf9d8bd, 0xf2c49b, 0xd8a47f, 0xb07a52, 0x7a4e2d], hat: [['cap', 'Topi'], ['beanie', 'Kupluk'], ['hair', 'Rambut'], ['crown', 'Mahkota'], ['none', 'Tanpa']] };
+function buildTitle() {
+  for (const k of ['shirt', 'pants', 'skin']) { const el = $('#sw' + k[0].toUpperCase() + k.slice(1)); el.innerHTML = SW[k].map(c => `<button data-c="${c}" style="--c:#${c.toString(16).padStart(6, '0')}" class="${c === GS.av[k] ? 'on' : ''}" aria-label="warna"></button>`).join(''); el.querySelectorAll('button').forEach(b => b.onclick = () => { GS.av[k] = +b.dataset.c; el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); recolorAvatar(PLAYER, GS.av); SFX.click(); }); }
+  const h = $('#swHat'); h.innerHTML = SW.hat.map(([v, t]) => `<button data-h="${v}" class="${v === GS.av.hat ? 'on' : ''}">${t}</button>`).join(''); h.querySelectorAll('button').forEach(b => b.onclick = () => { GS.av.hat = b.dataset.h; h.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); recolorAvatar(PLAYER, GS.av); SFX.click(); });
+  try { const n = localStorage.getItem('ee_name'); if (n) $('#iName').value = n; } catch (e) { }
+  $('#bPlay').onclick = () => {
+    audioInit(); SFX.ok(); GS.name = ($('#iName').value.trim() || 'Pemain').slice(0, 16); try { localStorage.setItem('ee_name', GS.name); } catch (e) { }
+    $('#title').hidden = true; $('#hud').hidden = false; GS.playing = true; PLAB.el.textContent = GS.name; hud(); CAM.yaw = P.yaw + Math.PI; CAM.dist = 10; CAM.pitch = .5;
+    toast('Ikuti panah kuning ke Kak Lexi!', '#f76707');
+  };
+  $('#bBook2').onclick = () => { audioInit(); openBook(0); };
+  $('#bHelp2').onclick = () => { audioInit(); dialog('Cara Main', '#1c7ed6', helpHTML(), [{ t: 'Oke!', fn: closeModal }]); };
+}
+
+// ---------- loop ----------
+let last = performance.now(), T = 0, frame = 0;
+const pr = {};
+function resize() { const d = Math.min(devicePixelRatio || 1, isTouch ? 1.6 : 2); RD.resize(Math.round(cv.clientWidth * d), Math.round(cv.clientHeight * d)); }
+addEventListener('resize', resize);
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt; frame++;
+  const play = GS.playing && !MODAL;
+  // --- input to movement
+  let ix = 0, iy = 0;
+  if (play && !P.lock) {
+    if (IN.k.w || IN.k.arrowup) iy += 1; if (IN.k.s || IN.k.arrowdown) iy -= 1; if (IN.k.a || IN.k.arrowleft) ix -= 1; if (IN.k.d || IN.k.arrowright) ix += 1;
+    ix += IN.jx; iy += IN.jy; const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
+  }
+  const fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw);
+  let vx = (fx * iy + (-fz) * ix) * 7.5, vz = (fz * iy + fx * ix) * 7.5;
+  const sp = Math.hypot(vx, vz); P.spd = lerp(P.spd, sp, Math.min(1, dt * 12));
+  if (sp > .1) { const want = Math.atan2(vx, vz); P.yaw += wrapA(want - P.yaw) * Math.min(1, dt * 14); if (IN.touch && iy > .25 && camId === null) CAM.yaw += wrapA(P.yaw + Math.PI - CAM.yaw) * Math.min(1, dt * 1.2); }
+  let nx = P.x + vx * dt; if (!blocked(nx, P.z, P.y)) P.x = nx; let nz = P.z + vz * dt; if (!blocked(P.x, nz, P.y)) P.z = nz;
+  if (IN.jump && P.ground && play && !P.lock) { P.vy = 9.6; P.ground = false; SFX.jump(); }
+  IN.jump = false;
+  const py = P.y; P.vy = Math.max(-30, P.vy - 25 * dt); P.y += P.vy * dt;
+  const g = groundAt(P.x, P.z, py);
+  if (P.y <= g) { if (!P.ground && P.vy < -6) burst(P.x, g + .1, P.z, [0xffffff, 0xdddddd], 6, 2); P.y = g; P.vy = 0; P.ground = true; } else if (P.y > g + .05) P.ground = false;
+  // win animation
+  if (P.win) { P.win += dt; P.y += dt * 2.5; P.yaw += dt * 10; if (P.win > 1.6 && !GS.shown) { GS.shown = true; GS.playing = false; $('#flash').style.opacity = 1; setTimeout(() => { $('#flash').style.opacity = 0; showEnd(); }, 600); } }
+  // player visuals
+  PLAYER.root.p = [P.x, P.y, P.z]; PLAYER.root.r[1] = P.yaw;
+  animAvatar(PLAYER, dt, P.spd, !P.ground, P.win ? 'cheer' : null);
+  SHADOW.p = [P.x, groundAt(P.x, P.z, P.y) + .03, P.z]; const sh = clamp(1 - (P.y - SHADOW.p[1]) / 6, .3, 1); SHADOW.s = [sh, 1, sh];
+  if (GS.playing) GS.tPlay += dt;
+  // --- world anims
+  for (const f of W.anims) f(T, dt);
+  for (const p of PART) if (p.life > 0) { p.life -= dt; p.vy -= 14 * dt; p.n.p[0] += p.vx * dt; p.n.p[1] += p.vy * dt; p.n.p[2] += p.vz * dt; p.n.r[0] += dt * 6; p.n.r[1] += dt * 5; const s = .22 * clamp(p.life * 2, 0, 1); p.n.s = [s, s, s]; if (p.life <= 0) p.n.v = false; }
+  for (const id in W.doors) { const d = W.doors[id]; const tk = d.open ? .03 : 1; d.k = lerp(d.k, tk, Math.min(1, dt * 2.2)); d.pan.s[1] = d.k; d.pan.p[1] = d.h * (1 - d.k); }
+  for (const S of W.stations) { S.gem.r[1] = T * (S.solved ? 3 : 1.4); S.gem.p[1] = 2 + Math.sin(T * 2 + S.i) * .15; }
+  for (const c of W.coins) { if (c.got) continue; c.n.r[1] = T * 3; c.n.p[1] = c.base + Math.sin(T * 3 + c.x) * .12; if (GS.playing && Math.hypot(P.x - c.x, P.z - c.z) < 1.1 && Math.abs(P.y + 1 - c.base) < 1.6) { c.got = true; c.n.v = false; GS.coins += c.val; GS.score += 10 * c.val; SFX.coin(); burst(c.x, c.base, c.z, [0xffd43b, 0xfab005], 8, 3); hud(); if (c.val > 1) toast('Koin bonus parkour! +' + c.val * 10, '#f59f00'); } }
+  for (const R of ROOMS) { const K = W.keys[R.id]; if (K.state === 1) { K.t += dt; K.n.p[1] = lerp(0, 2.1, clamp(K.t / 1.4, 0, 1)); if (K.t > 1.4) K.state = 2; } if (K.state >= 1 && K.state < 3) { K.n.r[1] = T * 2.5; K.beam.r[1] = T; if (K.state === 2) { K.n.p[1] = 2.1 + Math.sin(T * 3) * .15; if (GS.playing && Math.hypot(P.x - K.x, P.z - K.z) < 1.8) collectKey(R); } } }
+  W.sockets.forEach((s, i) => { if (s.em) s.r[0] = T * 2; });
+  if (W.portal.on && !GS.won && P.x > 45.3 && Math.abs(P.z) < 2.4) win();
+  // --- interaction
+  NEAR = null; let nd = 1e9; const pa = areaAt(P.x, P.z);
+  if (GS.playing && !P.lock) for (const o of W.inter) { if (o.area !== pa || (o.ok && !o.ok())) continue; const d = Math.hypot(P.x - o.x, P.z - o.z); if (d < o.r && d < nd) { nd = d; NEAR = o; } }
+  const pe = $('#prompt'), ab = $('#bAct');
+  if (NEAR && !MODAL) { const t = NEAR.verb; if (pe.dataset.t !== t) { pe.dataset.t = t; pe.querySelector('span').textContent = t; ab.textContent = t; } pe.classList.add('on'); ab.classList.add('on'); } else { pe.classList.remove('on'); ab.classList.remove('on'); }
+  // --- objective + arrow
+  const ob = objective(); if (GS.playing) setObjective(ob[0]);
+  const [tx, tz] = routeTo(ob[1], ob[2], ob[3]); const da = Math.hypot(tx - P.x, tz - P.z);
+  ARROW.v = GS.playing && da > 3 && !P.win; ARROW.p = [P.x, P.y + .12, P.z]; ARROW.r[1] = Math.atan2(tx - P.x, tz - P.z); ARROW.ch[0].p[2] = 1.6 + Math.sin(T * 5) * .2;
+  // --- camera
+  let ty = P.y + 2.3, ex, ey, ez;
+  if (!GS.playing && !GS.shown) { const ty0 = Math.PI / 2 + Math.sin(T * .35) * .55; CAM.tgt = [P.x, P.y + 1.9, P.z]; const d = 7.5; ex = P.x + Math.sin(ty0) * d; ey = P.y + 2.9; ez = P.z + Math.cos(ty0) * d; CAM.yaw = ty0; if (isTouch && innerWidth < 700) { CAM.tgt[1] -= 1.2; } else { const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw); CAM.tgt[0] -= rx * 2.2; CAM.tgt[2] -= rz * 2.2; } }
+  else {
+    CAM.tgt = [P.x, ty, P.z];
+    let pk = CAM.pitch; for (let k = 0; k < 6; k++) { pk = Math.min(1.3, CAM.pitch + k * .18); const c = Math.cos(pk); if (camRay(CAM.tgt, [P.x + Math.sin(CAM.yaw) * c * CAM.dist, ty + Math.sin(pk) * CAM.dist, P.z + Math.cos(CAM.yaw) * c * CAM.dist]) > .9) break; }
+    CAM.pe = lerp(CAM.pe || pk, pk, Math.min(1, dt * 4));
+    const cp = Math.cos(CAM.pe), dx = Math.sin(CAM.yaw) * cp, dy = Math.sin(CAM.pe), dz = Math.cos(CAM.yaw) * cp;
+    const want = [P.x + dx * CAM.dist, ty + dy * CAM.dist, P.z + dz * CAM.dist]; const t = camRay(CAM.tgt, want); const d = Math.max(1.6, CAM.dist * t - .3);
+    CAM.cur = d < CAM.cur ? d : lerp(CAM.cur, d, Math.min(1, dt * 4));
+    ex = P.x + dx * CAM.cur; ey = ty + dy * CAM.cur; ez = P.z + dz * CAM.cur;
+  }
+  CAM.eye = [ex, ey, ez];
+  RD.vis = a => a === pa || (pa === 'hub' && DOORPOS[a] && Math.hypot(DOORPOS[a][0] - ex, DOORPOS[a][1] - ez) < 15);
+  const fov = innerWidth < innerHeight ? 1.15 : .95;
+  RD.render(W.dyn, CAM.eye, CAM.tgt, fov);
+  // --- labels
+  for (const L of W.labels) {
+    let show = L.on && (L.area === pa || L.area === 'any');
+    if (show) { const p = L.pos; const dd = Math.hypot(p[0] - ex, p[2] - ez); if (dd > L.maxD) show = false; else { RD.project(p[0], p[1], p[2], pr); if (!pr.ok || pr.x < -200 || pr.x > innerWidth + 200 || pr.y < -100 || pr.y > innerHeight + 100) show = false; else { const sc = clamp(14 / pr.w, .55, 1.05); L.el.style.transform = `translate(${pr.x.toFixed(1)}px,${pr.y.toFixed(1)}px) translate(-50%,-100%) scale(${sc.toFixed(2)})`; L.el.style.zIndex = String(1000 - Math.round(pr.w * 10)); } } }
+    if (show !== L.shown) { L.el.style.display = show ? '' : 'none'; L.shown = show; }
+  }
+  if (GS.playing && frame % 3 === 0) { drawMini(ob); $('#timer').textContent = fmtT(GS.tPlay); }
+}
+
+// ---------- boot ----------
+function boot() {
+  $('#ldT').textContent = 'Membuat gambar materi...';
+  setTimeout(() => {
+    makeThumbs();
+    $('#ldT').textContent = 'Membangun pulau...';
+    setTimeout(() => {
+      buildWorld();
+      RD.addBatch(SB); SB.P = SB.N = SB.C = null;
+      PLAYER = makeAvatar(GS.av); dyn(PLAYER.root, 9999);
+      SHADOW = dyn(G()); SHADOW.add(CY(.75, .02, 0x000000)); SHADOW.a = .28;
+      ARROW = dyn(makeArrow(), 9999); dyn(PROOT, 9999);
+      PLAB = label(GS.name, [0, 0, 0], 'player', 'any', 30); PLAB.pos = { get 0() { return P.x; }, get 1() { return P.y + 3.3; }, get 2() { return P.z; } };
+      PLAB.on = true;
+      buildTitle(); resize(); hud();
+      $('#loading').remove(); $('#title').hidden = false;
+      requestAnimationFrame(t => { last = t; tick(t); });
+    }, 30);
+  }, 30);
+}
+
+boot();
+
+})();
+</script>
+</body>
+</html>
