@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escape Room Sidang Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ceria, game blok ala Minecraft/Roblox, tapi isi serius untuk ujian proposal
+   IDEA: escape room 5 ruang; tiap peti = satu pertanyaan dosen, pintu terbuka bila semua peti benar
+   PICTURE: dunia 3D voxel layar penuh dengan HUD piksel
+   COLOUR and TYPE: abu GUI Minecraft #c6c6c6, rumput hijau #5aa83a, emas #f6c945; Silkscreen + Nunito
+   LAYOUT: kanvas penuh, HUD di sudut, dialog panel GUI di tengah */
+:root{color-scheme:light dark;--gui:#c6c6c6;--ink:#1d1d1d;--ok:#3d9a2b;--bad:#c7372f;--gold:#f6c945;--sky:#8fc7ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;font:16px/1.5 Nunito,system-ui,sans-serif;color:var(--ink)}
+canvas#c{position:fixed;inset:0;display:block;width:100vw;height:100vh;cursor:crosshair;z-index:0}
+.px{font-family:Silkscreen,monospace}
+.hud{position:fixed;z-index:2;pointer-events:none;color:#fff;text-shadow:2px 2px 0 #000}
+#hudL{top:14px;left:14px;font-size:15px}
+#hudL .room{font-family:Silkscreen,monospace;font-size:18px}
+#hudL .bar{margin-top:6px;background:rgba(0,0,0,.45);padding:6px 10px;border:2px solid #000;display:inline-block}
+#mini{position:fixed;z-index:2;top:14px;right:14px;border:3px solid #000;background:#222;image-rendering:pixelated}
+#cross{top:50%;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
+#prompt{bottom:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);border:2px solid #000;padding:8px 16px;font-weight:800;font-size:17px;display:none;white-space:nowrap}
+#prompt b{color:var(--gold)}
+#help{bottom:14px;left:14px;font-size:13px;opacity:.9}
+#toast{top:80px;left:50%;transform:translateX(-50%);font-family:Silkscreen,monospace;font-size:20px;color:var(--gold);opacity:0;transition:opacity .3s}
+#studyBtn{position:fixed;bottom:14px;right:14px;z-index:3}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,10,20,.55);padding:16px;z-index:5}
+.ov.on{display:flex}
+.panel{background:var(--gui);border:4px solid;border-color:#fff #555 #555 #fff;outline:3px solid #000;max-width:820px;width:100%;max-height:92vh;overflow:auto;padding:22px 24px}
+.panel h1{font-family:Silkscreen,monospace;font-size:clamp(24px,4vw,40px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.panel h2{font-family:Silkscreen,monospace;font-size:20px;margin:0 0 6px}
+.panel h3{font-family:Silkscreen,monospace;font-size:16px;margin:22px 0 8px;color:#333}
+.tag{display:inline-block;background:#373737;color:#fff;font-family:Silkscreen,monospace;font-size:13px;padding:3px 8px;margin-bottom:10px}
+.btn{font:700 16px Nunito,sans-serif;background:#7d7d7d;color:#fff;text-shadow:1px 1px 0 #3a3a3a;border:3px solid;border-color:#b5b5b5 #3f3f3f #3f3f3f #b5b5b5;outline:2px solid #000;padding:11px 16px;min-height:44px;cursor:pointer;text-align:left}
+.btn:hover,.btn:focus-visible{background:#6f86c9;outline-color:#fff}
+.btn.go{background:var(--ok)}.btn.go:hover{background:#4fb63b}
+.btn.ok{background:var(--ok)!important;outline-color:#000}.btn.bad{background:var(--bad)!important}
+.btn:disabled{cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts .btn{display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.opts .k{font-family:Silkscreen,monospace;background:#000;padding:0 6px;flex:none}
+.q{font-size:clamp(19px,2.4vw,24px);font-weight:800;line-height:1.3;margin:4px 0 2px}
+.hint{font-size:14px;color:#444}
+.fb{margin-top:16px;background:#e9e9e9;border:3px solid #555;padding:12px 14px;display:none}
+.fb.on{display:block}
+.fb .v{font-family:Silkscreen,monospace;font-size:17px}
+.fb p{margin:6px 0}
+.tip{background:#fff4c4;border-left:6px solid #d7a400;padding:8px 10px;margin-top:8px;font-size:15px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:14px 0;font-size:15px}
+.ctl div{background:#e2e2e2;border:2px solid #777;padding:6px 10px}
+.ctl kbd{font-family:Silkscreen,monospace;background:#373737;color:#fff;padding:0 5px}
+.card{background:#ececec;border:2px solid #777;padding:12px 14px;margin:8px 0}
+.card .qq{font-weight:800}
+.card.w{border-color:var(--bad)}.card.r{border-color:var(--ok)}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
+.slot{background:#8b8b8b;border:3px solid;border-color:#373737 #fff #fff #373737;min-height:54px;padding:4px;font-size:13px;font-weight:700;color:#fff;text-shadow:1px 1px 0 #000}
+.slot.f{background:#4c8f39}
+.pz{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.shake{animation:sh .25s 2}
+.stars{font-family:Silkscreen,monospace;font-size:28px;color:#a57800}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+@media(max-width:600px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}#mini{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="cross"></div>
+<div class="hud" id="hudL"><div class="room" id="hRoom">Ruang 1</div><div class="bar" id="hProg">Peti: 0/5</div> <div class="bar" id="hScore">Skor: 0</div></div>
+<canvas id="mini" width="220" height="44"></canvas>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="help">WASD jalan · Mouse lihat · <b>E</b> / klik buka peti · Esc lepas mouse</div>
+<button class="btn" id="studyBtn">Bank Soal (B)</button>
+
+<div class="ov on" id="ovStart"><div class="panel">
+  <span class="tag">Latihan Ujian Lisan Proposal</span>
+  <h1>Escape Room: Sidang Proposal</h1>
+  <p style="margin:0 0 6px"><b>Peningkatan Pemahaman Materi Wudhu melalui Pembelajaran Berdiferensiasi Berbasis Visual dan Auditori pada Peserta Didik Disabilitas Autis dan Intelektual Kelas I SDN Kramat Jati 16 Pagi</b></p>
+  <p style="margin:0">Kamu terkunci di 5 ruang. Tiap <b>peti</b> berisi satu pertanyaan dosen. Jawab dengan benar untuk membuka pintu ke ruang berikutnya. Setelah menjawab, baca <b>jawaban model</b> dan <b>tips</b>-nya, lalu latih ucapkan dengan suaramu sendiri.</p>
+  <div class="ctl">
+    <div><kbd>W A S D</kbd> / panah: jalan</div>
+    <div><kbd>Mouse</kbd>: lihat sekeliling (klik layar dulu)</div>
+    <div><kbd>E</kbd> / klik: buka peti</div>
+    <div><kbd>1–4</kbd>: pilih jawaban</div>
+    <div><kbd>Enter</kbd>: lanjut</div>
+    <div><kbd>Esc</kbd>: lepas mouse</div>
+    <div><kbd>B</kbd>: buka Bank Soal</div>
+    <div><kbd>Shift</kbd>: lari</div>
+  </div>
+  <div class="row"><button class="btn go" id="bStart">Mulai Bermain</button><button class="btn" id="bStudy0">Baca Bank Soal dulu</button></div>
+</div></div>
+
+<div class="ov" id="ovQ"><div class="panel">
+  <span class="tag" id="qTag">Pertanyaan</span>
+  <div class="hint">Dosen bertanya:</div>
+  <div class="q" id="qText"></div>
+  <div class="hint">Coba jawab lisan dulu, baru pilih jawaban terbaik.</div>
+  <div class="opts" id="qOpts"></div>
+  <div class="fb" id="qFb"><div class="v" id="qV"></div><p><b>Jawaban yang bisa kamu sampaikan:</b></p><p id="qM"></p><div class="tip" id="qT"></div>
+  <div class="row"><button class="btn go" id="bNext">Lanjut (Enter)</button></div></div>
+</div></div>
+
+<div class="ov" id="ovP"><div class="panel">
+  <span class="tag">Altar Wudhu · Teka-teki terakhir</span>
+  <h2>Susun 10 langkah wudhu sesuai urutan</h2>
+  <div class="hint">Dosen bisa meminta kamu menyebutkan langkah-langkah ini. Klik kartu dari langkah 1 sampai 10.</div>
+  <div class="slots" id="pSlots"></div>
+  <div class="pz" id="pCards"></div>
+  <div class="row"><button class="btn go" id="bPDone" style="display:none">Lanjut (Enter)</button><button class="btn" id="bPClose">Tutup</button></div>
+</div></div>
+
+<div class="ov" id="ovS"><div class="panel">
+  <span class="tag">Bank Soal Ujian Proposal</span>
+  <h2>Semua pertanyaan dan jawaban model</h2>
+  <div class="row" style="margin-top:6px"><button class="btn go" id="bSClose">Tutup</button><button class="btn" id="bSWrong">Tampilkan yang salah saja</button></div>
+  <div id="sList"></div>
+</div></div>
+
+<div class="ov" id="ovW"><div class="panel">
+  <span class="tag">Kamu berhasil keluar!</span>
+  <h1>Siap Sidang</h1>
+  <div class="stars" id="wStars"></div>
+  <p id="wTxt"></p>
+  <div id="wList"></div>
+  <div class="row"><button class="btn go" id="bAgain">Main lagi</button><button class="btn" id="bStudy2">Buka Bank Soal</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const ROOMS=["Ruang 1 · Judul & Latar Belakang","Ruang 2 · Masalah, Tujuan, Manfaat","Ruang 3 · Perpustakaan Teori","Ruang 4 · Ruang Metode","Ruang 5 · Ruang Sidang"];
+const Q=[
+{r:0,q:"Mengapa Anda memilih judul ini?",o:["Ada masalah nyata di kelas I (murid sulit mengingat urutan wudhu, bermain air), guru butuh diferensiasi dan alat bantu, dan penelitian terdahulu belum memadukan visual-auditori dalam kerangka diferensiasi di SD reguler","Karena judul tentang wudhu paling mudah dicari referensinya","Karena pembelajaran berdiferensiasi sedang populer di Kurikulum Merdeka","Karena disarankan teman yang pernah meneliti topik serupa"],m:"Judul ini lahir dari tiga hal. Pertama, masalah nyata: saat observasi awal 19 Oktober 2026, murid disabilitas kelas I SDN Kramat Jati 16 Pagi cenderung bermain-main, boros air, dan menyemburkan air saat berwudhu, serta sulit mengingat urutannya. Kedua, kebutuhan guru: guru PAI menyampaikan kemampuan murid berbeda sehingga perlu diferensiasi dan alat bantu. Ketiga, celah penelitian: penelitian terdahulu dilakukan di SLB, di kelas atas, dengan satu jenis media, dan tidak berkerangka diferensiasi.",t:"Pakai pola: masalah lapangan → kebutuhan guru → celah penelitian. Sebut tanggal observasi supaya terdengar berbasis data."},
+{r:0,q:"Mengapa materi wudhu? Mengapa tidak salat atau materi lain?",o:["Wudhu syarat sah salat, langkahnya berurutan dan konkret sehingga cocok dipelajari lewat kartu urutan dan lagu, dan penting sebagai pembiasaan ibadah di kelas I","Karena wudhu materinya paling sedikit sehingga penelitian cepat selesai","Karena salat terlalu sulit untuk murid disabilitas sehingga tidak perlu diajarkan","Karena wudhu satu-satunya materi PAI di kelas I"],m:"Wudhu adalah syarat sah salat, jadi penguasaan urutan langkahnya dari niat hingga doa menjadi bekal beribadah mandiri. Materinya berupa langkah berurutan yang bisa diperagakan, sehingga sangat cocok dibantu flashcard (bisa diurutkan) dan lagu (urutan mudah diulang). Kelas I juga merupakan awal pembiasaan ibadah.",t:"Hindari jawaban yang meremehkan materi lain. Tekankan 'syarat sah salat' dan 'berurutan serta konkret'."},
+{r:0,q:"Mengapa memilih SDN Kramat Jati 16 Pagi dan bukan SLB?",o:["Sekolah reguler ini melayani murid disabilitas, guru PAI kelas I bersedia berkolaborasi, dan penelitian sejenis selama ini kebanyakan dilakukan di SLB","Karena SLB tidak mengajarkan PAI","Karena lokasinya paling dekat dengan rumah peneliti","Karena muridnya paling banyak di Jakarta Timur"],m:"Sekolah dipilih secara purposif karena melayani murid disabilitas dan guru PAI kelas I bersedia menjadi kolaborator. Ini juga pembeda: penelitian terdahulu (Gunawan & Ardisal, 2025; Edis & Irdamurni, 2025) dilakukan di sekolah luar biasa, sedangkan saya meneliti konteks sekolah dasar reguler yang inklusif.",t:"Kalau ada alasan pribadi (misalnya dekat rumah), jangan jadikan alasan utama. Utamakan alasan akademik."},
+{r:0,q:"Apa dasar hukum yang mewajibkan pembelajaran inklusif?",o:["UU No. 8 Tahun 2016 tentang Penyandang Disabilitas dan Permendiknas No. 70 Tahun 2009 tentang pendidikan inklusif","UU No. 14 Tahun 2005 tentang Guru dan Dosen","Permendikbud No. 22 Tahun 2016 tentang Standar Proses","Hanya UU No. 20 Tahun 2003, karena tidak ada aturan khusus inklusi"],m:"Pembelajaran inklusif berlandaskan UU No. 8 Tahun 2016 tentang Penyandang Disabilitas dan Permendiknas No. 70 Tahun 2009 tentang Pendidikan Inklusif. Sementara tujuan PAI untuk menanamkan keimanan, akhlak, dan kebiasaan beribadah merujuk pada UU Sisdiknas No. 20 Tahun 2003.",t:"Hafalkan nomor dan tahunnya: UU 8/2016 dan Permendiknas 70/2009."},
+{r:0,q:"Apa bukti bahwa masalah ini benar-benar ada di lapangan?",o:["Observasi awal 19 Oktober 2026 (murid bermain-main, boros air, menyemburkan air) dan wawancara guru PAI (murid antusias tapi kemampuannya berbeda, perlu diferensiasi dan alat bantu)","Asumsi peneliti bahwa semua murid disabilitas pasti kesulitan berwudhu","Nilai rapor PAI murid yang rendah","Hasil angket orang tua murid"],m:"Buktinya dari studi pendahuluan. Observasi awal 19 Oktober 2026 menunjukkan murid cenderung bermain-main, boros air, dan menyemburkan air saat berwudhu. Wawancara guru PAI menunjukkan murid antusias, tetapi kemampuannya berbeda sehingga perlu diferensiasi dan alat bantu yang lebih maksimal. Ini sejalan dengan Erfan (2024) dan Gunawan & Ardisal (2025) bahwa murid mudah lupa urutan wudhu.",t:"Jangan mengklaim data yang tidak kamu punya (rapor, angket). Jawab sesuai yang benar-benar kamu lakukan."},
+{r:1,q:"Apa maksud 'pemahaman wudhu'? Bukankah memperagakan itu keterampilan, bukan pemahaman?",o:["Pemahaman = membangun makna (Anderson & Krathwohl), dioperasionalkan sebagai mampu menyebutkan, mengurutkan kartu, dan memperagakan 10 langkah; memperagakan menjadi bukti pemahaman yang sesuai karakteristik murid","Pemahaman berarti hafal bacaan niat dan doa dalam bahasa Arab","Pemahaman berarti nilai tes tertulis pilihan ganda","Pemahaman dan keterampilan itu sama saja, tidak perlu dibedakan"],m:"Mengacu Anderson & Krathwohl (2001), pemahaman adalah kemampuan membangun makna dari pembelajaran. Karena subjeknya murid autis dan intelektual kelas I yang belum lancar menulis, pemahaman saya operasionalkan dalam tiga bentuk: menyebutkan, mengurutkan kartu, dan memperagakan sepuluh langkah wudhu, dinilai mandiri, dengan bantuan, atau belum mampu. Memperagakan menjadi bukti murid memahami urutan dan makna tiap langkah, bukan sekadar menghafal.",t:"Pertanyaan jebakan yang sering muncul. Akui ada unsur keterampilan, lalu jelaskan kenapa tetap valid sebagai indikator pemahaman."},
+{r:1,q:"Apa saja batasan masalah penelitian Anda?",o:["Media flashcard dan lagu; materi wudhu dari niat sampai doa; dua murid autis dan intelektual kelas I; pemahaman = menyebutkan, mengurutkan, memperagakan","Semua murid kelas I dan semua materi PAI semester ganjil","Hanya murid autis dengan media video animasi","Materi wudhu, tayamum, dan mandi wajib"],m:"Ada empat batasan: (1) pembelajaran berdiferensiasi dengan flashcard langkah wudhu dan lagu tata cara wudhu; (2) materi wudhu dari niat hingga doa; (3) dua murid autis dan intelektual kelas I SDN Kramat Jati 16 Pagi; (4) pemahaman wudhu berupa kemampuan menyebutkan, mengurutkan kartu, dan memperagakan langkah. Latar belakang keluarga dan kemampuan membaca tidak diteliti.",t:"Hitung dengan jari: media, materi, subjek, indikator. Empat."},
+{r:1,q:"Sebutkan rumusan masalah Anda.",o:["Bagaimana kondisi awal pemahaman wudhu; bagaimana proses penerapan diferensiasi visual-auditori; apakah tindakan meningkatkan pemahaman wudhu","Apakah ada pengaruh signifikan flashcard terhadap hasil belajar","Bagaimana hubungan lagu dengan kecerdasan murid autis","Seberapa besar efektivitas lagu dibanding video"],m:"Ada tiga: (1) Bagaimana kondisi awal pemahaman wudhu murid sebelum tindakan? (2) Bagaimana proses penerapan pembelajaran berdiferensiasi visual dan auditori? (3) Apakah tindakan tersebut meningkatkan pemahaman wudhu murid? Tujuannya sejajar: mendeskripsikan kondisi awal, mendeskripsikan proses, dan meningkatkan pemahaman.",t:"Rumusanmu bukan 'pengaruh' atau 'efektivitas' (bahasa eksperimen kuantitatif). Jangan terpancing istilah itu."},
+{r:1,q:"Kenapa latar belakang keluarga dan kemampuan membaca tidak diteliti? Bukankah itu berpengaruh?",o:["Agar fokus pada tindakan yang bisa dikendalikan guru di kelas; media dirancang tidak bergantung pada kemampuan membaca (gambar besar, satu kata kunci, lagu); faktor lain tetap dicatat bila muncul","Karena faktor itu sama sekali tidak berpengaruh","Karena orang tua menolak diwawancarai","Karena murid disabilitas tidak bisa membaca"],m:"Saya akui faktor itu bisa berpengaruh. Namun PTK berfokus memperbaiki praktik yang bisa dikendalikan guru di kelas. Media juga dirancang tidak bergantung pada kemampuan membaca: flashcard memakai satu gambar besar, satu kata kunci, dan angka urutan, ditambah lagu. Jika faktor keluarga muncul dalam observasi atau wawancara, akan saya catat sebagai temuan pendukung saat refleksi.",t:"Jangan bilang 'tidak berpengaruh'. Akui dulu, lalu jelaskan alasan fokus."},
+{r:1,q:"Apa manfaat penelitian ini?",o:["Teoritis: memperkaya kajian PAI bagi murid disabilitas. Praktis: murid belajar lebih konkret dan menyenangkan, guru mendapat media sederhana yang bisa dipakai berulang, peneliti mendapat pengalaman merancang pembelajaran","Menghasilkan teori baru tentang autisme","Membuktikan bahwa lagu lebih baik daripada gambar untuk semua murid","Menjadi dasar kebijakan nasional pendidikan inklusif"],m:"Secara teoritis, penelitian ini memperkaya kajian PAI bagi murid disabilitas, khususnya diferensiasi visual dan auditori pada materi ibadah yang berurutan. Secara praktis, bagi murid belajar wudhu lebih konkret dan menyenangkan; bagi guru dan sekolah tersedia alternatif media sederhana yang dapat dipakai berulang; bagi peneliti menjadi pengalaman merancang pembelajaran sesuai karakteristik murid.",t:"Jangan melebih-lebihkan manfaat. Penguji suka jawaban yang proporsional."},
+{r:2,q:"Apa itu pembelajaran berdiferensiasi dan bagaimana bentuknya di penelitian Anda?",o:["Menyesuaikan konten, proses, produk, dan lingkungan (Tomlinson): konten lewat jumlah kartu bertahap, proses lewat visual-auditori dan bantuan bertahap, produk lewat menyebutkan/mengurutkan/memperagakan, lingkungan lewat posisi duduk dan alur praktik","Membagi murid ke kelas berbeda berdasarkan nilai","Memberi soal yang berbeda-beda tanpa perencanaan","Mengajar murid disabilitas terpisah dari kelas"],m:"Menurut Tomlinson, pembelajaran berdiferensiasi adalah menyesuaikan konten, proses, produk, dan lingkungan belajar dengan kesiapan dan profil murid. Dalam penelitian saya: konten dibedakan lewat jumlah kartu yang diberikan bertahap; proses lewat kombinasi visual-auditori dan bantuan yang dikurangi bertahap; produk lewat cara menunjukkan pemahaman (menyebutkan, mengurutkan, memperagakan); lingkungan lewat posisi duduk dan alur praktik wudhu yang tertata.",t:"Ini inti judulmu, wajib lancar. Ingat 4 dimensi: Konten, Proses, Produk, Lingkungan, masing-masing satu contoh."},
+{r:2,q:"Apa orisinalitas penelitian Anda dibanding penelitian terdahulu?",o:["Dilakukan di kelas I SD reguler, melibatkan murid autis dan intelektual sekaligus, memadukan media visual dan auditori, dan menjadikan diferensiasi sebagai kerangka tindakan","Belum pernah ada penelitian tentang wudhu sama sekali","Menggunakan sampel yang lebih besar dari penelitian lain","Menggunakan uji statistik yang lebih canggih"],m:"Penelitian terdahulu seperti Gunawan & Ardisal (2025) dengan picture and picture dan Edis & Irdamurni (2025) dengan video animasi dilakukan di SLB, di kelas atas, dengan satu jenis media, dan tidak berkerangka diferensiasi. Orisinalitas penelitian saya ada empat: kelas I SD, melibatkan murid autis dan intelektual, memadukan visual dan auditori, serta menjadikan diferensiasi sebagai kerangka tindakan.",t:"Jangan pernah bilang 'belum pernah diteliti'. Katakan 'berbeda dalam hal…'."},
+{r:2,q:"Mengapa memilih flashcard? Apa landasan teorinya?",o:["Teori multimedia Mayer (belajar lebih baik dari kata dan gambar), kartu bisa dilihat berulang dan diurutkan sesuai sifat wudhu yang berurutan, serta layak untuk murid tunagrahita (Sanusi et al., 2020)","Karena flashcard paling murah dan tidak butuh teori","Karena murid autis tidak bisa melihat video","Karena flashcard sedang tren di media sosial"],m:"Mayer (2021) menyatakan orang belajar lebih baik dari kata dan gambar daripada kata saja. Flashcard bisa dilihat berulang dan diurutkan, cocok untuk wudhu yang berurutan, dan layak untuk murid tunagrahita ringan (Sanusi et al., 2020). Tiap kartu memuat satu gambar besar, satu kata kunci, dan angka urutan agar tidak membebani memori kerja (Sweller et al., 2019).",t:"Sebut desain kartunya (1 gambar, 1 kata kunci, 1 angka). Itu menunjukkan kamu benar-benar merancang medianya."},
+{r:2,q:"Mengapa lagu? Bukankah sebagian murid autis sensitif terhadap suara?",o:["Lagu memadukan kata, melodi, dan irama sehingga urutan mudah diulang (Després et al., 2024); untuk sensitivitas, guru menyanyi langsung dengan volume lembut, berkonsultasi dengan guru pendamping, dan kartu visual tetap jadi jalur utama bila perlu","Semua anak autis pasti suka musik, jadi tidak ada masalah","Lagu diputar keras agar murid fokus","Kalau murid tidak suka lagu, ia dikeluarkan dari penelitian"],m:"Lagu memadukan kata, melodi, dan irama sehingga urutan langkah mudah diulang dan diingat, dan musik berdampak positif pada murid disabilitas intelektual (Després et al., 2024). Saya menyadari sebagian murid autis sensitif terhadap suara. Karena itu lagu dinyanyikan langsung oleh guru dengan volume lembut sambil menunjuk kartu, saya konsultasikan dulu dengan guru kelas atau pendamping, dan jika murid tidak nyaman, jalur visual menjadi utama. Penyesuaian ini justru wujud diferensiasi proses.",t:"Pertanyaan kritis favorit penguji. Tunjukkan kamu sudah mengantisipasi risikonya."},
+{r:2,q:"Apa hubungan teori Vygotsky dan Sweller dengan penelitian Anda?",o:["Vygotsky (ZPD): bantuan diberikan lalu dikurangi bertahap sampai murid mandiri; Sweller (beban kognitif): informasi disajikan dalam unit kecil, misalnya kartu bertahap, agar memori kerja tidak terbebani","Vygotsky dan Sweller sama-sama teori tentang autisme","Keduanya teori evaluasi untuk menentukan skor","Vygotsky tentang lagu, Sweller tentang gambar"],m:"Zona perkembangan proksimal Vygotsky (1978) menjadi dasar scaffolding: murid diberi bantuan yang dikurangi bertahap sampai mampu mandiri, terlihat dari skor 1 (dengan bantuan) menuju 2 (mandiri). Teori beban kognitif Sweller et al. (2019) menjadi dasar menyajikan informasi dalam unit kecil, misalnya jumlah kartu ditambah bertahap, agar memori kerja murid tidak terbebani.",t:"Hubungkan teori dengan hal konkret di penelitianmu: skor 1 ke 2, kartu bertahap."},
+{r:3,q:"Penelitian Anda PTK, tapi pendekatannya kualitatif deskriptif. Apa maksudnya?",o:["Desainnya PTK kolaboratif dengan siklus perencanaan–tindakan–observasi–refleksi (Kemmis et al.), sedangkan data dianalisis kualitatif deskriptif; persentase hanya pendukung deskripsi, bukan uji statistik","PTK sama dengan eksperimen, jadi kuantitatif","Kualitatif artinya tidak boleh ada angka sama sekali","Saya belum menentukan jenis penelitiannya"],m:"Jenis penelitiannya Penelitian Tindakan Kelas kolaboratif dengan guru PAI, mengikuti siklus perencanaan, tindakan, observasi, dan refleksi (Kemmis et al., 2014; Arikunto et al., 2015). Pendekatannya kualitatif deskriptif karena saya ingin menggambarkan proses dan perubahan pemahaman dua murid secara mendalam. Skor dan persentase dipakai secara deskriptif untuk mendukung uraian, bukan untuk uji statistik.",t:"Siapkan kalimat ini baik-baik. Kemungkinan besar ditanyakan karena tampak 'campur'."},
+{r:3,q:"Berapa siklus dan berapa pertemuan yang direncanakan?",o:["Pra-siklus, lalu dua siklus; tiap siklus tiga pertemuan mingguan; siklus II memperbaiki siklus I berdasarkan refleksi bersama guru","Satu siklus saja dengan satu pertemuan","Lima siklus, tiap siklus satu hari","Tidak ditentukan, tergantung kondisi murid"],m:"Penelitian diawali pra-siklus untuk mengetahui kondisi awal, kemudian dua siklus. Tiap siklus berisi tiga pertemuan mingguan. Observasi dan refleksi bersama guru dilakukan tiap siklus, dan siklus II memperbaiki kekurangan siklus I.",t:"Jika ditanya 'kenapa 3 pertemuan?': murid disabilitas butuh pengulangan dan rutinitas, jadi satu pertemuan per siklus terlalu sedikit."},
+{r:3,q:"Subjeknya hanya dua murid. Apakah hasilnya bisa digeneralisasi?",o:["PTK tidak bertujuan generalisasi, melainkan memperbaiki praktik di kelas itu; dua murid dipilih purposif dari empat murid disabilitas sesuai kriteria; hasilnya dapat ditransfer ke konteks serupa","Bisa, karena dua murid sudah mewakili semua murid disabilitas di Indonesia","Tidak bisa, jadi penelitian ini sebenarnya kurang bermanfaat","Subjek akan ditambah menjadi 30 murid agar valid"],m:"PTK memang tidak bertujuan menggeneralisasi, tetapi memperbaiki praktik pembelajaran di kelas tempat penelitian. Dua murid dipilih dengan purposive sampling dari empat murid disabilitas di sekolah, dengan kriteria teridentifikasi sekolah memiliki disabilitas autis atau intelektual dan mengikuti PAI secara rutin. Dengan deskripsi yang rinci, hasilnya dapat ditransfer oleh guru lain pada konteks serupa.",t:"Kata kunci: perbaikan praktik, purposive, transferabilitas."},
+{r:3,q:"Bagaimana teknik pengumpulan datanya?",o:["Observasi partisipatif, wawancara semi-terstruktur dengan guru PAI (studi pendahuluan dan refleksi tiap siklus), dan dokumentasi berupa foto, video, modul ajar, dan catatan guru","Angket skala Likert kepada murid","Tes tertulis pilihan ganda tentang wudhu","Wawancara terstruktur dengan kepala dinas"],m:"Data dikumpulkan melalui tiga teknik (Sugiyono, 2020): observasi partisipatif selama pembelajaran dan praktik wudhu; wawancara semi-terstruktur dengan guru PAI pada studi pendahuluan dan saat refleksi tiap siklus; serta dokumentasi berupa foto, video, modul ajar, dan catatan guru.",t:"Siapkan juga contoh instrumennya: lembar observasi 10 langkah dengan skor 0–2, plus catatan perilaku (bermain, boros air, menyemburkan air)."},
+{r:3,q:"Apa peran guru PAI dalam penelitian ini?",o:["Kolaborator: ikut merencanakan, melaksanakan atau mengamati tindakan, merefleksi tiap siklus, menjadi informan wawancara, dan melakukan member checking","Hanya memberi izin masuk kelas","Menjadi subjek penelitian yang dinilai","Tidak dilibatkan agar data objektif"],m:"Guru PAI adalah kolaborator. Ia terlibat sejak studi pendahuluan, ikut merencanakan tindakan, melaksanakan atau mengamati pembelajaran, dan merefleksi hasil setiap siklus bersama saya. Guru juga menjadi informan wawancara dan melakukan member checking terhadap temuan.",t:"Jika ditanya siapa yang mengajar, jelaskan pembagian peran dengan konsisten: siapa pelaksana, siapa pengamat."},
+{r:4,q:"Bagaimana teknik analisis datanya?",o:["Model Miles, Huberman, dan Saldaña (2020): kondensasi data, penyajian data, dan penarikan kesimpulan/verifikasi, didukung skor dan persentase secara deskriptif","Uji t berpasangan untuk membandingkan pra-siklus dan siklus II","Analisis regresi linier sederhana","Hanya menghitung rata-rata kelas"],m:"Analisis mengikuti model Miles, Huberman, dan Saldaña (2020): kondensasi data (memilih dan memfokuskan data observasi, wawancara, dokumentasi), penyajian data (narasi dan tabel skor per langkah), serta penarikan kesimpulan atau verifikasi. Skor dan persentase dipakai secara deskriptif untuk mendukung uraian kualitatif.",t:"Edisi baru memakai istilah 'kondensasi', bukan 'reduksi'. Kalau ditanya bedanya: kondensasi memadatkan data tanpa membuangnya."},
+{r:4,q:"Bagaimana sistem penilaian dan kapan tindakan dinyatakan berhasil?",o:["Tiap langkah diberi skor 2 (mandiri), 1 (bantuan), 0 (belum mampu), maksimal 20; berhasil jika persentase tiap murid naik dari pra-siklus dan minimal 60%, serta perilaku bermain, boros air, dan menyemburkan air menurun","Berhasil jika rata-rata kelas mencapai KKM 75","Berhasil jika salah satu murid mencapai 100%","Berhasil jika guru merasa puas"],m:"Setiap langkah dari sepuluh langkah wudhu diberi skor 2 jika mandiri, 1 jika dengan bantuan, dan 0 jika belum mampu, sehingga skor maksimal 20. Persentase = skor ÷ 20 × 100%, dikategorikan sangat baik (80–100%), baik (60–79%), cukup (40–59%), dan kurang (<40%). Tindakan berhasil bila persentase tiap murid meningkat dibanding pra-siklus dan mencapai minimal 60%, serta perilaku bermain, boros air, dan menyemburkan air menurun.",t:"Jika ditanya 'kenapa 60%?': itu batas bawah kategori 'baik', target realistis untuk murid disabilitas kelas I dalam dua siklus."},
+{r:4,q:"Bagaimana Anda menjamin keabsahan data?",o:["Triangulasi sumber (guru PAI, guru kelas/pendamping, hasil murid), teknik (observasi, wawancara, dokumentasi), dan waktu (pra-siklus sampai siklus II), ditambah member checking dan peer debriefing","Uji validitas dan reliabilitas dengan SPSS","Cukup dengan tanda tangan kepala sekolah","Data dianggap sah karena peneliti mengamati sendiri"],m:"Keabsahan dijaga dengan triangulasi sumber (guru PAI, guru kelas/pendamping, dan hasil murid), triangulasi teknik (observasi, wawancara, dokumentasi), dan triangulasi waktu (dari pra-siklus sampai siklus II). Selain itu dilakukan member checking dengan guru PAI dan peer debriefing bersama dosen pengampu (Patton, 2015; Creswell & Poth, 2018).",t:"Tiga triangulasi: Sumber, Teknik, Waktu. Plus dua: member checking dan peer debriefing."},
+{r:4,q:"Coba sebutkan sepuluh langkah wudhu yang Anda ajarkan.",o:["Niat, membasuh telapak tangan, berkumur, memasukkan air ke hidung, membasuh wajah, membasuh tangan sampai siku, mengusap sebagian kepala, mengusap telinga, membasuh kaki, doa setelah wudhu","Niat, membasuh wajah, tangan, kepala, kaki (hanya lima langkah)","Istinja, niat, wajah, tangan, kaki, lalu salat","Berkumur, niat, wajah, kaki, tangan, kepala, telinga, hidung, doa, tertib"],m:"Rukun wudhu meliputi niat, membasuh wajah, membasuh tangan sampai siku, mengusap sebagian kepala, membasuh kaki, dan tertib (Ajib, 2019). Ditambah amalan sunnah dan doa, sepuluh langkah yang saya ajarkan: (1) niat, (2) membasuh kedua telapak tangan, (3) berkumur, (4) memasukkan air ke hidung, (5) membasuh wajah, (6) membasuh tangan sampai siku, (7) mengusap sebagian kepala, (8) mengusap telinga, (9) membasuh kaki, (10) doa setelah wudhu. Tertib adalah prinsip urutan, bukan langkah tersendiri.",t:"Perhatian: proposalmu baru merinci 9 langkah secara eksplisit. Pastikan daftar 10 langkah di flashcard-mu sama dengan yang kamu sebutkan saat ujian."},
+{r:4,q:"Bagaimana jika sampai siklus II target belum tercapai?",o:["Hasil refleksi dianalisis untuk menemukan penyebabnya, tindakan diperbaiki dan dilanjutkan ke siklus berikutnya, dan hasilnya dilaporkan apa adanya sebagai temuan","Data disesuaikan agar mencapai 60%","Penelitian dianggap gagal dan dihentikan","Subjek diganti dengan murid yang lebih mampu"],m:"Dalam PTK, siklus berlanjut sampai indikator tercapai. Jika di siklus II target belum tercapai, saya dan guru menganalisis penyebabnya saat refleksi, misalnya jumlah kartu terlalu banyak atau bantuan dikurangi terlalu cepat, lalu memperbaiki tindakan pada siklus III. Apa pun hasilnya dilaporkan secara jujur sebagai temuan penelitian.",t:"Jawaban jujur ditambah rencana perbaikan adalah jawaban yang disukai penguji."},
+{r:4,q:"Bagaimana etika penelitian Anda terhadap murid disabilitas?",o:["Meminta izin sekolah dan persetujuan orang tua, merahasiakan identitas murid (inisial/kode), mendokumentasikan foto/video dengan izin tanpa menampilkan wajah di laporan, dan memastikan murid nyaman","Tidak perlu izin karena penelitian dilakukan di sekolah negeri","Nama lengkap dan foto murid dicantumkan agar data meyakinkan","Etika hanya diperlukan untuk penelitian kedokteran"],m:"Saya akan meminta izin resmi dari sekolah dan persetujuan orang tua atau wali murid. Identitas murid disamarkan dengan inisial atau kode. Foto dan video hanya diambil dengan izin dan tidak menampilkan wajah murid di laporan. Selama tindakan, kenyamanan murid diutamakan; jika murid tampak tertekan, kegiatan dihentikan sementara dengan pendampingan guru.",t:"Bagian ini belum tertulis di proposalmu. Siapkan jawabannya, dan pertimbangkan menambahkannya di Bab III."}
+];
+const STEPS=["Niat","Membasuh kedua telapak tangan","Berkumur","Memasukkan air ke hidung","Membasuh wajah","Membasuh tangan sampai siku","Mengusap sebagian kepala","Mengusap telinga","Membasuh kaki","Doa setelah wudhu"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ---------- audio ----------
+let AC=null;
+function beep(f,d,type){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=f;g.gain.setValueAtTime(.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const sndOk=()=>{beep(660,.12);setTimeout(()=>beep(990,.18),110)};
+const sndBad=()=>beep(150,.3,"sawtooth");
+const sndDoor=()=>{beep(220,.2,"triangle");setTimeout(()=>beep(330,.3,"triangle"),150)};
+
+// ---------- textures ----------
+function rnd(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
+function mk(draw,seed){const c=document.createElement("canvas");c.width=c.height=16;const g=c.getContext("2d");draw(g,rnd(seed||7));const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;return t}
+function px(g,x,y,c){g.fillStyle=c;g.fillRect(x,y,1,1)}
+function col(b,v){return`rgb(${b.map(x=>Math.max(0,Math.min(255,x+v|0))).join(",")})`}
+function noise(g,R,b,amt){for(let x=0;x<16;x++)for(let y=0;y<16;y++)px(g,x,y,col(b,(R()-.5)*amt))}
+const T={
+ noise:(b,a,s)=>mk((g,R)=>noise(g,R,b,a||30),s),
+ planks:(b,s)=>mk((g,R)=>{noise(g,R,b,18);for(let y=0;y<16;y+=4){g.fillStyle=col(b,-45);g.fillRect(0,y+3,16,1);const o=(y/4%2)?4:11;g.fillRect(o,y,1,3)}},s),
+ bricks:(b,m,s)=>mk((g,R)=>{noise(g,R,m,12);for(let y=0;y<16;y+=4){const off=(y/4%2)*4;for(let x=-4;x<16;x+=8)for(let i=0;i<7;i++)for(let j=0;j<3;j++)px(g,x+off+i,y+j,col(b,(R()-.5)*26))}},s),
+ log:(b,s)=>mk((g,R)=>{for(let x=0;x<16;x++){const v=(x%4===0?-30:0);for(let y=0;y<16;y++)px(g,x,y,col(b,v+(R()-.5)*16))}},s),
+ chest:()=>mk((g,R)=>{noise(g,R,[160,110,50],20);g.fillStyle="#3b2410";g.fillRect(0,0,16,1);g.fillRect(0,15,16,1);g.fillRect(0,0,1,16);g.fillRect(15,0,1,16);g.fillRect(0,6,16,1);g.fillStyle="#d9d9d9";g.fillRect(7,5,2,4);g.fillStyle="#555";g.fillRect(7,7,2,1)},3),
+ emerald:()=>mk((g,R)=>{noise(g,R,[60,190,90],40);g.fillStyle="#b9ffcb";g.fillRect(1,1,14,1);g.fillRect(1,1,1,14);g.fillStyle="#1f6b33";g.fillRect(1,14,14,1);g.fillRect(14,1,1,14)},5),
+ door:()=>mk((g,R)=>{noise(g,R,[190,190,195],16);g.fillStyle="#6d6d72";g.fillRect(0,0,16,1);g.fillRect(0,0,1,16);g.fillRect(15,0,1,16);g.fillRect(0,15,16,1);for(let y=3;y<16;y+=4)g.fillRect(2,y,12,1);g.fillStyle="#f6c945";g.fillRect(7,6,2,3)},9),
+ altar:()=>mk((g,R)=>{noise(g,R,[40,30,60],20);g.fillStyle="#f6c945";g.fillRect(0,0,16,2);g.fillStyle="#9be7ff";for(let i=0;i<6;i++)px(g,(R()*14|0)+1,(R()*10|0)+4,"#9be7ff")},11)
+};
+const PAL=[
+ {floor:()=>T.planks([162,130,78],1),wall:()=>T.bricks([128,128,128],[95,95,95],2)},
+ {floor:()=>T.noise([118,118,118],50,3),wall:()=>T.log([105,80,48],4)},
+ {floor:()=>T.noise([219,207,163],22,5),wall:()=>T.bricks([156,78,60],[190,180,170],6)},
+ {floor:()=>T.noise([232,228,220],14,7),wall:()=>T.noise([68,68,78],30,8)},
+ {floor:()=>T.noise([165,40,40],26,9),wall:()=>T.bricks([60,105,98],[35,60,55],10)}
+];
+
+// ---------- world grid ----------
+const W=55,D=11;
+const blk=new Uint8Array(W*D).fill(1), open=new Uint8Array(W*D);
+const I=(x,z)=>x*D+z;
+for(let r=0;r<5;r++)for(let x=r*10+1;x<=r*10+9;x++)for(let z=1;z<=9;z++){blk[I(x,z)]=0;open[I(x,z)]=1}
+for(let x=51;x<=53;x++)for(let z=4;z<=6;z++){blk[I(x,z)]=0;open[I(x,z)]=1}
+for(let r=0;r<5;r++)open[I((r+1)*10,5)]=1;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8fc7ff);scene.fog=new THREE.Fog(0x8fc7ff,12,42);
+const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,200);cam.rotation.order="YXZ";
+const ren=new THREE.WebGLRenderer({canvas:$("c"),antialias:false});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b5a40,.85));
+const sun=new THREE.DirectionalLight(0xfff2d6,.55);sun.position.set(20,40,10);scene.add(sun);
+
+const roomOf=x=>Math.max(0,Math.min(4,Math.floor(x/10)));
+// floors
+for(let r=0;r<5;r++){const t=PAL[r].floor();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.position.set(r*10+5.5,0,5.5);scene.add(m)}
+{const t=PAL[4].floor();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);const m=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.position.set(52.5,0,5.5);scene.add(m)}
+for(let r=0;r<5;r++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshLambertMaterial({map:PAL[r].floor()}));m.rotation.x=-Math.PI/2;m.position.set((r+1)*10+.5,.001,5.5);scene.add(m)}
+// walls (instanced, 4 high)
+{const lists=[[],[],[],[],[]];
+ for(let x=0;x<W;x++)for(let z=0;z<D;z++){if(open[I(x,z)])continue;let near=false;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const nx=x+a,nz=z+b;if(nx>=0&&nx<W&&nz>=0&&nz<D&&open[I(nx,nz)])near=true}
+  if(near)lists[roomOf(x===50?49:x>50?49:x)].push([x,z])}
+ const geo=new THREE.BoxGeometry(1,1,1),mx=new THREE.Matrix4();
+ lists.forEach((L,r)=>{const im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({map:PAL[r].wall()}),L.length*4);let k=0;
+  L.forEach(([x,z])=>{for(let y=0;y<4;y++){mx.makeTranslation(x+.5,y+.5,z+.5);im.setMatrixAt(k++,mx)}});scene.add(im)})}
+// torches + lights
+const torchMat=new THREE.MeshBasicMaterial({color:0xffd34d});
+for(let r=0;r<5;r++){const L=new THREE.PointLight(0xffc27a,.55,14);L.position.set(r*10+5.5,3.4,5.5);scene.add(L);
+ [[r*10+1.15,2.2,1.5],[r*10+1.15,2.2,9.5],[r*10+9.85,2.2,1.5],[r*10+9.85,2.2,9.5]].forEach(p=>{const t=new THREE.Mesh(new THREE.BoxGeometry(.15,.4,.15),torchMat);t.position.set(...p);scene.add(t)})}
+
+// labels
+function label(text,fg,bg,w,h,font){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");
+ if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle="#000";g.lineWidth=6;g.strokeRect(3,3,w-6,h-6)}
+ g.font=font;g.textAlign="center";g.textBaseline="middle";g.lineWidth=8;g.strokeStyle="#000";g.strokeText(text,w/2,h/2+2);g.fillStyle=fg;g.fillText(text,w/2,h/2+2);
+ const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return new THREE.SpriteMaterial({map:t,depthTest:true})}
+const LQ=label("?","#f6c945",null,64,64,"bold 56px Silkscreen, monospace"),LOK=label("✓","#6dff7a",null,64,64,"bold 56px sans-serif"),LBAD=label("!","#ff5a4f",null,64,64,"bold 56px Silkscreen, monospace"),LSTAR=label("★","#9be7ff",null,64,64,"bold 56px sans-serif");
+ROOMS.forEach((n,r)=>{const s=new THREE.Sprite(label(n.toUpperCase(),"#fff","#3a3a3a",1024,128,"bold 46px Silkscreen, monospace"));s.scale.set(5,.62,1);s.position.set(r*10+5.5,3.6,9.7);scene.add(s)});
+{const s=new THREE.Sprite(label("GERBANG KELUAR","#e3b8ff","#2a1840",512,96,"bold 44px Silkscreen, monospace"));s.scale.set(2.6,.5,1);s.position.set(52.5,3.4,5.5);scene.add(s)}
+
+// chests
+const SPOTS=[[2,2],[8,2],[2,8],[8,8],[5,2],[5,8]];
+const items=[], doors=[];
+const matChest=new THREE.MeshLambertMaterial({map:T.chest()}), matEm=new THREE.MeshLambertMaterial({map:T.emerald()});
+const cnt=[0,0,0,0,0];
+Q.forEach((q,i)=>{const sp=SPOTS[cnt[q.r]++];const x=q.r*10+sp[0],z=sp[1];
+ const m=new THREE.Mesh(new THREE.BoxGeometry(.82,.82,.82),matChest);m.position.set(x+.5,.41,z+.5);scene.add(m);
+ const s=new THREE.Sprite(LQ);s.scale.set(.6,.6,1);s.position.set(x+.5,1.35,z+.5);scene.add(s);
+ blk[I(x,z)]=1;items.push({type:"q",qi:i,x,z,mesh:m,spr:s,done:false,tries:0})});
+{const x=45,z=5,m=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),new THREE.MeshLambertMaterial({map:T.altar()}));m.position.set(x+.5,.45,z+.5);scene.add(m);
+ const s=new THREE.Sprite(LSTAR);s.scale.set(.6,.6,1);s.position.set(x+.5,1.45,z+.5);scene.add(s);blk[I(x,z)]=1;items.push({type:"p",x,z,mesh:m,spr:s,done:false})}
+const matDoor=new THREE.MeshLambertMaterial({map:T.door()});
+for(let r=0;r<5;r++){const x=(r+1)*10,z=5,m=new THREE.Mesh(new THREE.BoxGeometry(1,3,.98),matDoor);m.position.set(x+.5,1.5,z+.5);scene.add(m);blk[I(x,z)]=1;doors.push({r,x,z,mesh:m,open:false,anim:0})}
+// portal
+const portal=new THREE.Mesh(new THREE.BoxGeometry(.3,3,3),new THREE.MeshBasicMaterial({color:0xa64dff,transparent:true,opacity:.7}));portal.position.set(53.6,1.5,5.5);scene.add(portal);
+
+// ---------- state ----------
+const P={x:3.5,z:5.5,yaw:-Math.PI/2,pitch:0};
+let paused=true,locked=false,keys={},score=0,t0=0,cur=null,target=null,won=false;
+const roomItems=r=>items.filter(it=>(it.type==="q"&&Q[it.qi].r===r)||(it.type==="p"&&r===4));
+function hud(){const r=P.x>50.5?-1:roomOf(P.x);$("hRoom").textContent=r<0?"Gerbang Keluar":ROOMS[r];
+ if(r>=0){const L=roomItems(r);$("hProg").textContent=`Peti terbuka: ${L.filter(i=>i.done).length}/${L.length}`}else $("hProg").textContent="Masuk ke portal ungu!";
+ $("hScore").textContent=`Benar sekali coba: ${score}/${Q.length}`}
+function toast(t){const e=$("toast");e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,2200)}
+function checkDoor(r){const L=roomItems(r);if(L.every(i=>i.done)){const d=doors[r];if(!d.open){d.open=true;d.anim=1;blk[I(d.x,d.z)]=0;sndDoor();toast(r<4?"Pintu terbuka! Lanjut ke ruang berikutnya":"Gerbang keluar terbuka!")}}}
+
+// ---------- overlays ----------
+const ov=id=>{["ovStart","ovQ","ovP","ovS","ovW"].forEach(k=>$(k).classList.toggle("on",k===id));paused=!!id;if(id&&document.pointerLockElement)document.exitPointerLock()};
+let qState=null;
+function openQ(it){cur=it;const q=Q[it.qi];const opts=shuffle(q.o.map((t,i)=>({t,ok:i===0})));qState={it,opts,answered:false};
+ $("qTag").textContent=`${ROOMS[q.r]} · Pertanyaan ${it.qi+1} dari ${Q.length}`;$("qText").textContent=q.q;
+ $("qOpts").innerHTML=opts.map((o,i)=>`<button class="btn" data-i="${i}"><span class="k">${i+1}</span><span>${esc(o.t)}</span></button>`).join("");
+ $("qFb").classList.remove("on");ov("ovQ")}
+function answer(i){if(!qState||qState.answered)return;const {it,opts}=qState;const q=Q[it.qi];qState.answered=true;it.tries++;
+ const bs=[...$("qOpts").children];bs.forEach((b,k)=>{b.disabled=true;if(opts[k].ok)b.classList.add("ok")});
+ const ok=opts[i].ok;
+ if(ok){if(it.tries===1)score++;it.done=true;it.mesh.material=matEm;it.spr.material=LOK;sndOk();$("qV").textContent=it.tries===1?"Tepat! +1":"Benar! (percobaan ke-"+it.tries+")";$("qV").style.color="#2d7a1f"}
+ else{bs[i].classList.add("bad");q.wrong=true;it.spr.material=LBAD;sndBad();$("qV").textContent="Kurang tepat. Peti tetap terkunci, coba lagi nanti.";$("qV").style.color="#b02a22"}
+ $("qM").textContent=q.m;$("qT").textContent="Tips: "+q.t;$("qFb").classList.add("on");$("bNext").focus();hud()}
+$("qOpts").addEventListener("click",e=>{const b=e.target.closest("button");if(b)answer(+b.dataset.i)});
+function closeQ(){if(!qState)return;const it=qState.it;if(!it.done)it.spr.material=LQ;qState=null;ov(null);checkDoor(Q[it.qi].r);hud();relock()}
+$("bNext").onclick=closeQ;
+
+let pz=null;
+function openP(it){pz={it,next:0,mist:0};$("bPDone").style.display="none";
+ $("pSlots").innerHTML=STEPS.map((_,i)=>`<div class="slot" id="sl${i}">${i+1}.</div>`).join("");
+ $("pCards").innerHTML=shuffle(STEPS.map((s,i)=>({s,i}))).map(o=>`<button class="btn" data-i="${o.i}">${esc(o.s)}</button>`).join("");ov("ovP")}
+$("pCards").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!pz||b.disabled)return;const i=+b.dataset.i;
+ if(i===pz.next){b.disabled=true;b.classList.add("ok");const s=$("sl"+i);s.textContent=(i+1)+". "+STEPS[i];s.classList.add("f");pz.next++;beep(500+pz.next*60,.1);
+  if(pz.next===10){pz.it.done=true;pz.it.mesh.material=matEm;pz.it.spr.material=LOK;sndOk();$("bPDone").style.display="";$("bPDone").focus()}}
+ else{pz.mist++;sndBad();b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake","bad");setTimeout(()=>b.classList.remove("bad"),400)}});
+const closeP=()=>{pz=null;ov(null);checkDoor(4);hud();relock()};
+$("bPDone").onclick=closeP;$("bPClose").onclick=closeP;
+
+let sOnlyWrong=false,sFrom=null;
+function openS(from){sFrom=from;renderS();ov("ovS")}
+function renderS(){$("bSWrong").textContent=sOnlyWrong?"Tampilkan semua":"Tampilkan yang salah saja";
+ let h="";ROOMS.forEach((n,r)=>{const L=Q.map((q,i)=>({q,i})).filter(o=>o.q.r===r&&(!sOnlyWrong||o.q.wrong));if(!L.length)return;
+  h+=`<h3>${esc(n)}</h3>`+L.map(({q,i})=>{const it=items.find(x=>x.qi===i);const st=q.wrong?" w":(it&&it.done?" r":"");
+   return`<div class="card${st}"><div class="qq">${i+1}. ${esc(q.q)}</div><p>${esc(q.m)}</p><div class="tip">Tips: ${esc(q.t)}</div></div>`}).join("")});
+ h+=`<h3>Bonus · 10 langkah wudhu</h3><div class="card">${STEPS.map((s,i)=>`${i+1}. ${esc(s)}`).join("<br>")}</div>`;
+ $("sList").innerHTML=h||"<p>Belum ada jawaban yang salah. Mantap!</p>"}
+$("bSWrong").onclick=()=>{sOnlyWrong=!sOnlyWrong;renderS()};
+$("bSClose").onclick=()=>{if(sFrom)ov(sFrom);else{ov(null);relock()}};
+$("studyBtn").onclick=()=>{if(qState||pz)return;openS(won?"ovW":(t0?null:"ovStart"))};
+$("bStudy0").onclick=()=>openS("ovStart");$("bStudy2").onclick=()=>openS("ovW");
+$("bStart").onclick=()=>{t0=performance.now();ov(null);hud();relock();beep(440,.1)};
+$("bAgain").onclick=()=>location.reload();
+
+function win(){won=true;const sec=Math.round((performance.now()-t0)/1000);const pct=score/Q.length;
+ $("wStars").textContent="★".repeat(pct>=.9?3:pct>=.7?2:1)+"☆".repeat(3-(pct>=.9?3:pct>=.7?2:1));
+ $("wTxt").textContent=`Benar pada percobaan pertama: ${score} dari ${Q.length} pertanyaan. Waktu: ${Math.floor(sec/60)} menit ${sec%60} detik.`;
+ const wr=Q.map((q,i)=>({q,i})).filter(o=>o.q.wrong);
+ $("wList").innerHTML=wr.length?`<h3>Pelajari lagi sebelum sidang (${wr.length})</h3>`+wr.map(({q,i})=>`<div class="card w"><div class="qq">${i+1}. ${esc(q.q)}</div><p>${esc(q.m)}</p></div>`).join(""):"<p><b>Sempurna!</b> Tetap latih mengucapkan jawabannya dengan suaramu sendiri.</p>";
+ sndOk();setTimeout(sndOk,300);ov("ovW")}
+
+// ---------- input ----------
+const cv=$("c");
+function relock(){try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===cv});
+let drag=null;
+cv.addEventListener("mousedown",e=>{if(paused)return;drag={x:e.clientX,y:e.clientY,moved:0};if(!locked)relock()});
+addEventListener("mouseup",e=>{if(drag&&drag.moved<6&&!paused&&target)interact();drag=null});
+addEventListener("mousemove",e=>{if(paused)return;let dx=0,dy=0;if(locked){dx=e.movementX;dy=e.movementY}else if(drag){dx=e.clientX-drag.x;dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy)}else return;
+ P.yaw-=dx*.0028;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy*.0028))});
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+ if($("ovQ").classList.contains("on")){if(/^[1-4]$/.test(k))answer(+k-1);else if(k==="enter"&&qState&&qState.answered){e.preventDefault();closeQ()}return}
+ if($("ovP").classList.contains("on")){if(k==="enter"&&pz&&pz.next===10){e.preventDefault();closeP()}return}
+ if(paused)return;if(k==="b"){$("studyBtn").click();return}keys[k]=true;if(k==="e"&&target)interact();if(k.startsWith("arrow"))e.preventDefault()});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+addEventListener("blur",()=>{keys={}});
+function interact(){const t=target;if(!t)return;keys={};if(t.type==="q"&&!t.done)openQ(t);else if(t.type==="p"&&!t.done)openP(t);else if(t.type==="door")toast(t.msg)}
+
+// ---------- loop ----------
+const solid=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z);if(ix<0||iz<0||ix>=W||iz>=D)return true;return blk[I(ix,iz)]===1};
+const RAD=.28,hit=(x,z)=>solid(x-RAD,z-RAD)||solid(x+RAD,z-RAD)||solid(x-RAD,z+RAD)||solid(x+RAD,z+RAD);
+const mini=$("mini").getContext("2d");
+function drawMini(){const s=4;mini.fillStyle="#1b1b1b";mini.fillRect(0,0,220,44);
+ for(let x=0;x<W;x++)for(let z=0;z<D;z++)if(open[I(x,z)]){mini.fillStyle="#9a9a9a";mini.fillRect(x*s,z*s,s,s)}
+ doors.forEach(d=>{mini.fillStyle=d.open?"#9a9a9a":"#f6c945";mini.fillRect(d.x*s,d.z*s,s,s)});
+ items.forEach(it=>{mini.fillStyle=it.done?"#3fd25a":(it.type==="p"?"#7fdcff":"#b07a2c");mini.fillRect(it.x*s,it.z*s,s,s)});
+ mini.fillStyle="#a64dff";mini.fillRect(53*s,4*s,s,3*s);
+ mini.fillStyle="#ff3b30";mini.beginPath();mini.arc(P.x*s,P.z*s,2.6,0,7);mini.fill();
+ mini.strokeStyle="#fff";mini.beginPath();mini.moveTo(P.x*s,P.z*s);mini.lineTo(P.x*s-Math.sin(P.yaw)*7,P.z*s-Math.cos(P.yaw)*7);mini.stroke()}
+let last=performance.now(),tt=0,lastRoom=-2;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;
+ if(!paused){const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),st=(keys.d?1:0)-(keys.a?1:0);
+  if(keys.arrowleft)P.yaw+=1.9*dt;if(keys.arrowright)P.yaw-=1.9*dt;
+  if(f||st){const sp=(keys.shift?6:4)*dt,n=Math.hypot(f,st);const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
+   const mx=(fx*f+rx*st)/n*sp,mz=(fz*f+rz*st)/n*sp;if(!hit(P.x+mx,P.z))P.x+=mx;if(!hit(P.x,P.z+mz))P.z+=mz}
+  // target
+  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let best=null,bd=2.3;
+  items.forEach(it=>{if(it.done)return;const dx=it.x+.5-P.x,dz=it.z+.5-P.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/d>.5){bd=d;best=it}});
+  doors.forEach(dr=>{if(dr.open)return;const dx=dr.x+.5-P.x,dz=dr.z+.5-P.z,d=Math.hypot(dx,dz);if(d<1.9&&(dx*fx+dz*fz)/d>.5&&!best){const L=roomItems(dr.r);best={type:"door",msg:`Pintu terkunci: buka semua peti dulu (${L.filter(i=>i.done).length}/${L.length})`}}});
+  target=best;const pr=$("prompt");
+  if(best){pr.style.display="block";pr.innerHTML=best.type==="q"?`<b>[E]</b> Buka peti · Pertanyaan ${best.qi+1}`:best.type==="p"?"<b>[E]</b> Altar Wudhu · susun 10 langkah":esc(best.msg)}else pr.style.display="none";
+  const r=P.x>50.5?-1:roomOf(P.x);if(r!==lastRoom){lastRoom=r;hud();if(r>=0&&t0)toast(ROOMS[r])}
+  if(P.x>52.9&&!won)win()}
+ else $("prompt").style.display="none";
+ items.forEach((it,i)=>{it.spr.position.y=(it.type==="p"?1.45:1.35)+Math.sin(tt*2.4+i)*.08});
+ doors.forEach(d=>{if(d.anim>0){d.mesh.position.y-=dt*2.2;if(d.mesh.position.y<-1.6){d.anim=0;d.mesh.visible=false}}});
+ portal.material.opacity=.55+Math.sin(tt*3)*.15;
+ cam.position.set(P.x,1.6+(paused?0:Math.sin(tt*8)*.0),P.z);cam.rotation.y=P.yaw;cam.rotation.x=P.pitch;
+ ren.render(scene,cam);drawMini()}
+addEventListener("resize",()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
